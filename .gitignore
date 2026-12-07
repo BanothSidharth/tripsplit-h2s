@@ -15,3 +15,5 @@ next-env.d.ts
 .env*
 
 .video
+
+.dsh-vision-router/

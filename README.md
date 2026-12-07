@@ -1,9 +1,8 @@
 # TripSplit
 
+[![TripSplit — the 36-second demo, playing inline](docs/demo.webp)](https://banothsidharth.github.io/tripsplit-h2s/)
 
-https://github.com/user-attachments/assets/82e8c3ce-7ae4-45d0-a92d-a70b56c408b6
-
-*That is the whole 36-second walkthrough, playing in place.—
+*That is the whole 36-second walkthrough, playing in place. **[▶ Play it with sound](https://banothsidharth.github.io/tripsplit-h2s/)** —
 it opens in a real video player, not a download.*
 
 Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
