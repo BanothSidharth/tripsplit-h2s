@@ -220,10 +220,11 @@ With no `DATABASE_URL` the app uses an in-memory store, so the demo works with z
 lost on restart — that is the point.
 
 ```bash
-npm test                        # 35 tests: rounding, nine edge cases, every numbered 4.x requirement
+npm test                        # 56 tests: rounding, nine edge cases, every numbered 4.x requirement,
+                                #   plus PINs, weighted splits, UPI links and the security cases
 npm run typecheck
 npm run build
-npm run verify:live http://localhost:3000   # 23 checks over HTTP, against a running server
+npm run verify:live http://localhost:3000   # 29 checks over HTTP, against a running server
 ```
 
 `verify:live` is the one to run against the deployed URL before submitting: it creates a throwaway
@@ -253,12 +254,15 @@ settlement invariants.
 ## Data model
 
 ```
-trips(id, code, name, origin, destination, start_day, end_day, currency, status, admin_member_id, version)
-trip_members(id, trip_id, name, anon_key, joined_day, left_day, role, version)
+trips(id, code, name, origin, destination, start_day, end_day, currency, status,
+      admin_member_id, is_demo, version)
+trip_members(id, trip_id, name, anon_key, alt_keys[], joined_day, joined_at, left_day,
+             role, upi_id, pin_hash, pin_sealed, failed_pins, locked_until, version)
 stops(id, trip_id, name, position, mode_to_next, arrive_on, depart_on, note, version)
 expenses(id, trip_id, title, category, total_paise, occurred_on, paid_by_member_id,
          split_mode, audience, is_fixed, note, version)
-expense_participants(id, expense_id, member_id, paise, role)   -- only includes/excludes + exact amounts
+expense_participants(id, expense_id, member_id, paise, weight, role)  -- includes/excludes, exact amounts, share weights
+activity(id, trip_id, member_id, actor_name, kind, summary, created_at)
 ```
 
 Route segments are implicit: stop *i* carries `mode_to_next`, so inserting Ajmer between Jaipur and
@@ -267,7 +271,7 @@ Pushkar renumbers positions and leaves Delhi→Jaipur's train untouched.
 ## The nine edge cases
 
 `tests/ledger.test.ts`, `tests/service.test.ts` and `tests/acceptance.test.ts` cover the Section 5
-table directly, plus one test per numbered 4.x requirement (35 tests total):
+table directly, plus one test per numbered 4.x requirement (56 tests total):
 
 1. Mid-trip join — Neha is not charged for the hotel or the Day 2 dinner
 2. Early leave — a leaver is not charged after their last day, and becomes a creditor
