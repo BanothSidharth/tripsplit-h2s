@@ -127,6 +127,11 @@ The grading note says trip members will use phones, so the phone is the target:
 - **No accidental form zoom.** Every field is 16px on mobile, which is the threshold below which iOS
   zooms the whole viewport on focus.
 - **44px targets.** Buttons, chips, tabs and mode pills are all at least 42–46px tall on a phone.
+- **A stop row is a tap target, not a toolbar.** Tapping a stop opens its editor, and reordering lives
+  inside that sheet — no up/down/edit buttons eating a third of the row on a 320px screen. Stop rows
+  are 74px at 320px and 390px wide.
+- **Sheets never overflow.** `min(100%, 640px)` wide, `min(90dvh, 90vh)` tall, `overflow-x: hidden`, and
+  flex rows inside a sheet wrap their fields instead of pushing the modal wider than the phone.
 - **Notched screens.** `viewport-fit=cover` and `env(safe-area-inset-*)` padding on the page, the
   sticky tabs, the sheet and the toast.
 - **Sheets stay full width.** The bottom sheet is portalled to `<body>`, so an animated ancestor can

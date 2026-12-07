@@ -10,11 +10,15 @@ function modeOf(stop: Stop): Mode {
   return stop.modeToNext ?? "car";
 }
 
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "3 Dec 06:00" reads in half the width of "12-03 · 06:00", which matters at 320px. */
 function humanTime(value: string | null): string {
   if (!value) return "";
   const [date, time] = value.split("T");
-  if (!time) return date;
-  return `${date.slice(5)} · ${time.slice(0, 5)}`;
+  const [, month, day] = date.split("-").map(Number);
+  const label = month && day ? `${day} ${MONTHS[month - 1]}` : date;
+  return time ? `${label} ${time.slice(0, 5)}` : label;
 }
 
 /** "Duration of stay" is derived from arrival to departure, and shown only when both exist. */
@@ -27,9 +31,9 @@ function stayLabel(stop: Stop): string {
   const days = Math.floor(minutes / 1440);
   const hours = Math.floor((minutes % 1440) / 60);
   const rest = minutes % 60;
-  if (days > 0) return `${days}d ${hours}h stay`;
-  if (hours > 0) return `${hours}h ${rest}m stay`;
-  return `${Math.max(rest, 1)}m stay`;
+  if (days > 0) return `${days}d ${hours}h`;
+  if (hours > 0) return `${hours}h ${rest}m`;
+  return `${Math.max(rest, 1)}m`;
 }
 
 export default function RouteTab({ data, mutate, onToast }: TabProps) {
@@ -110,46 +114,35 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
 
               return (
                 <div key={stop.id}>
-                  <div className="stop">
+                  <div
+                    className={`stop ${closed ? "" : "stop-tap"}`}
+                    role={closed ? undefined : "button"}
+                    tabIndex={closed ? undefined : 0}
+                    aria-label={closed ? undefined : `Edit ${stop.name}`}
+                    onClick={() => {
+                      if (!closed) setEditing(stop);
+                    }}
+                    onKeyDown={(event) => {
+                      if (closed) return;
+                      if (event.key === "Enter" || event.key === " ") {
+                        event.preventDefault();
+                        setEditing(stop);
+                      }
+                    }}
+                  >
                     <span className={`stop-dot ${last ? "last" : ""}`} aria-hidden />
-                    <div className="row-between" style={{ gap: 10, alignItems: "flex-start" }}>
-                      <div className="grow">
-                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-                          <span className="stop-name">{stop.name}</span>
-                          {index === 0 ? <span className="badge">Start</span> : null}
-                          {last ? <span className="badge">End</span> : null}
-                        </div>
-                        <p className="stop-meta">
-                          {[times, stay].filter(Boolean).join(" · ") || "No times yet"}
-                        </p>
-                        {stop.note ? <p className="stop-note">{stop.note}</p> : null}
+                    <div className="stop-body">
+                      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                        <span className="stop-name">{stop.name}</span>
+                        {index === 0 ? <span className="badge">Start</span> : null}
+                        {last ? <span className="badge">End</span> : null}
                       </div>
-                      {!closed ? (
-                        <div className="stop-actions">
-                          <button
-                            type="button"
-                            className="btn btn-icon btn-ghost"
-                            aria-label={`Move ${stop.name} up`}
-                            disabled={index === 0 || busy}
-                            onClick={() => move(index, -1)}
-                          >
-                            <Icon name="up" size={15} />
-                          </button>
-                          <button
-                            type="button"
-                            className="btn btn-icon btn-ghost"
-                            aria-label={`Move ${stop.name} down`}
-                            disabled={last || busy}
-                            onClick={() => move(index, 1)}
-                          >
-                            <Icon name="down" size={15} />
-                          </button>
-                          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(stop)}>
-                            Edit
-                          </button>
-                        </div>
-                      ) : null}
+                      <p className="stop-meta">
+                        {[times, stay].filter(Boolean).join(" · ") || "No times yet"}
+                      </p>
+                      {stop.note ? <p className="stop-note">{stop.note}</p> : null}
                     </div>
+                    {!closed ? <Icon name="right" size={15} className="stop-chevron" /> : null}
                   </div>
 
                   {!last ? (
@@ -200,6 +193,13 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
           key={editing.id}
           stop={editing}
           stops={stops}
+          index={stops.findIndex((row) => row.id === editing.id)}
+          onMove={async (delta) => {
+            const index = stops.findIndex((row) => row.id === editing.id);
+            setEditing(null);
+            await move(index, delta);
+            onToast("Stop moved");
+          }}
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
@@ -236,6 +236,8 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
 function StopSheet({
   stop,
   stops,
+  index = 0,
+  onMove,
   onClose,
   onSaved,
   onDeleted,
@@ -243,6 +245,8 @@ function StopSheet({
 }: {
   stop: Stop | null;
   stops: Stop[];
+  index?: number;
+  onMove?: (delta: number) => void | Promise<void>;
   onClose: () => void;
   onSaved: () => Promise<void>;
   onDeleted: () => Promise<void>;
@@ -373,6 +377,29 @@ function StopSheet({
           <p className="small" style={{ color: "var(--warn)" }}>
             {error}
           </p>
+        ) : null}
+
+        {stop && onMove ? (
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busy || index === 0}
+              onClick={() => onMove(-1)}
+            >
+              <Icon name="up" size={14} />
+              Move up
+            </button>
+            <button
+              type="button"
+              className="btn btn-sm"
+              disabled={busy || index === stops.length - 1}
+              onClick={() => onMove(1)}
+            >
+              <Icon name="down" size={14} />
+              Move down
+            </button>
+          </div>
         ) : null}
 
         <div className="row-between">

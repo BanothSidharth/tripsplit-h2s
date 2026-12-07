@@ -1216,18 +1216,6 @@ select {
   border-left: 2px solid color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
-.stop-actions {
-  display: flex;
-  gap: 3px;
-  opacity: 0.6;
-  transition: opacity 0.18s ease;
-}
-
-.stop:hover .stop-actions,
-.stop:focus-within .stop-actions {
-  opacity: 1;
-}
-
 .mode-link {
   display: flex;
   align-items: center;
@@ -2469,4 +2457,196 @@ button,
 .trip-row > svg:last-child {
   color: var(--muted);
   flex: 0 0 auto;
+}
+
+/* ============================================================ stop rows (tap to edit) */
+
+.stop {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding-left: 34px;
+  padding-bottom: 2px;
+  border-radius: 14px;
+  transition: background 0.18s ease;
+}
+
+.stop-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.stop-chevron {
+  flex: 0 0 auto;
+  margin-top: 3px;
+  color: var(--muted);
+  opacity: 0.45;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+.stop-tap {
+  cursor: pointer;
+}
+
+.stop-tap:hover {
+  background: color-mix(in srgb, var(--accent) 7%, transparent);
+}
+
+.stop-tap:hover .stop-chevron,
+.stop-tap:focus-visible .stop-chevron {
+  opacity: 1;
+  transform: translateX(2px);
+}
+
+.stop-tap:active {
+  background: color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.stop-meta {
+  font-weight: 500;
+}
+
+/* ============================================================ sheets: never overflow */
+
+.sheet {
+  width: min(100%, 640px);
+  max-height: min(90dvh, 90vh);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.sheet::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+  display: none;
+}
+
+.sheet .row {
+  flex-wrap: wrap;
+  row-gap: 10px;
+}
+
+.sheet .row > .col {
+  flex: 1 1 132px;
+  min-width: 0;
+}
+
+.sheet .field,
+.sheet input,
+.sheet select,
+.sheet textarea {
+  min-width: 0;
+}
+
+.sheet-head {
+  border-radius: 22px 22px 0 0;
+}
+
+/* ============================================================ scrollbars */
+
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--ink) 22%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--ink) 22%, transparent);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  background-clip: content-box;
+}
+
+@media (max-width: 700px) {
+  ::-webkit-scrollbar,
+  ::-webkit-scrollbar-thumb {
+    width: 0;
+    height: 0;
+    background: transparent;
+  }
+}
+
+/* ============================================================ weight pass */
+
+h2 {
+  font-weight: 640;
+}
+
+h3 {
+  font-weight: 640;
+}
+
+.stop-name {
+  font-weight: 650;
+}
+
+.amount {
+  font-weight: 650;
+}
+
+.item strong,
+.item b {
+  font-weight: 750;
+}
+
+.badge {
+  font-weight: 780;
+}
+
+.eyebrow,
+.label {
+  font-weight: 800;
+}
+
+.field .input,
+.field .select {
+  font-weight: 600;
+}
+
+.trip-route {
+  font-weight: 550;
+}
+
+/* Keep a long stop note from inflating the row on a phone. */
+.stop-note {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.stop-meta {
+  line-height: 1.35;
+}
+
+@media (max-width: 400px) {
+  .stop {
+    padding-left: 30px;
+  }
+
+  .stop-meta {
+    font-size: 11.5px;
+  }
+}
+
+@media (max-width: 400px) {
+  .stop-note {
+    -webkit-line-clamp: 1;
+  }
 }
