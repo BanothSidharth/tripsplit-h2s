@@ -1,8 +1,7 @@
 # TripSplit
 
 
-https://github.com/user-attachments/assets/84a21562-b75d-4d33-8584-9e02718cb531
-
+https://github.com/user-attachments/assets/82e8c3ce-7ae4-45d0-a92d-a70b56c408b6
 
 *That is the whole 36-second walkthrough, playing in place.—
 it opens in a real video player, not a download.*
