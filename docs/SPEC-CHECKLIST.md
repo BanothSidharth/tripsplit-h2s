@@ -65,7 +65,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 
 | # | Requirement | Where | Proof |
 | --- | --- | --- | --- |
-| 1 | Live on a public URL with GitHub linked | Vercel + `https://github.com/BanothSidharth/tripsplit-h2s` | **you** |
+| 1 | Live on a public URL with GitHub linked | https://tripsplit-h2s.vercel.app · repo connected to the Vercel project | `verify:live` 25/25 against production |
 
 ## 5 Edge cases
 
@@ -96,7 +96,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 
 | Deliverable | Status |
 | --- | --- |
-| Deployed URL | **you** — Vercel + Supabase, see README |
+| Deployed URL | https://tripsplit-h2s.vercel.app |
 | GitHub repo with source + README | https://github.com/BanothSidharth/tripsplit-h2s |
 | README covers overview, features, stack, setup, env, late-joiner + settlement logic, extras, screenshots | done |
 | `.env.example` | done |
@@ -109,11 +109,11 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 | Solo | yes |
 | Code written in the event window | yes |
 | No exposed secrets | `.gitignore` covers `.env*`; only `.env.example` ships |
-| Working deployment or a penalty | **you** |
+| Working deployment or a penalty | deployed and verified |
 
 ## Known gaps
 
 - Realtime is 2.5s polling (explicitly allowed; realtime is a bonus).
 - Stops reorder via the edit sheet, not drag and drop.
 - One currency per trip; no FX conversion.
-- Deployment and the demo video are the only unfinished deliverables.
+- Deployment is done; the 2-minute demo video is the only optional deliverable left.

@@ -3,7 +3,7 @@
 Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
 balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
 
-**Live:** _add the Vercel URL here_
+**Live:** https://tripsplit-h2s.vercel.app
 **Repo:** https://github.com/BanothSidharth/tripsplit-h2s
 **Spec checklist:** every line of the brief mapped to code and tests — [`docs/SPEC-CHECKLIST.md`](docs/SPEC-CHECKLIST.md)
 **Demo trip:** open the site and press **Try the demo trip →** at the bottom of the *Start a trip* card —
