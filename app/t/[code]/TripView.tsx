@@ -5,12 +5,20 @@ import Link from "next/link";
 import { api, ClientError } from "@/lib/client";
 import type { ViewerSnapshot } from "@/lib/types";
 import { Toast } from "@/app/components/ui";
+import ThemeToggle from "@/app/components/ThemeToggle";
 import RouteTab from "@/app/components/RouteTab";
 import ExpensesTab from "@/app/components/ExpensesTab";
 import BalancesTab from "@/app/components/BalancesTab";
 import SettleTab from "@/app/components/SettleTab";
 
 type Tab = "route" | "expenses" | "balances" | "settle";
+
+const TAB_ORDER: [Tab, string][] = [
+  ["route", "Route"],
+  ["expenses", "Expenses"],
+  ["balances", "Balances"],
+  ["settle", "Settle"],
+];
 
 export default function TripView({ code }: { code: string }) {
   const [data, setData] = useState<ViewerSnapshot | null>(null);
@@ -161,6 +169,7 @@ export default function TripView({ code }: { code: string }) {
               ← TripSplit
             </Link>
             <div className="row" style={{ gap: 8 }}>
+              <ThemeToggle compact />
               {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
               <button
                 type="button"
@@ -185,29 +194,38 @@ export default function TripView({ code }: { code: string }) {
           <p className="trip-route">
             {data.stops.map((stop) => stop.name).join(" → ") || `${data.trip.origin} → ${data.trip.destination}`}
           </p>
-          <p className="tiny muted">
-            {data.trip.startDay} → {data.trip.endDay} · {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"} ·{" "}
-            {data.ledger.expenses.length} expenses · settled in {data.ledger.settlement.length} transfers
+          <p className="tiny muted row" style={{ gap: 6, flexWrap: "wrap" }}>
+            <span className="live-dot" aria-hidden />
+            {closed ? (
+              <span>Snapshot · {data.trip.startDay} → {data.trip.endDay}</span>
+            ) : (
+              <span>Live · updates every 2.5s</span>
+            )}
+            <span>· {data.trip.startDay} → {data.trip.endDay}</span>
+            <span>· {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}</span>
+            <span>· {data.ledger.expenses.length} expenses</span>
+            <span>· {data.ledger.settlement.length} transfers</span>
           </p>
         </div>
       </header>
 
       <nav className="tabs" role="tablist" aria-label="Trip sections">
-        {(
-          [
-            ["route", "Route"],
-            ["expenses", "Expenses"],
-            ["balances", "Balances"],
-            ["settle", "Settle"],
-          ] as const
-        ).map(([id, label]) => (
+        <span
+          className="tab-pill"
+          aria-hidden
+          style={{ transform: `translateX(${TAB_ORDER.findIndex(([id]) => id === tab) * 100}%)` }}
+        />
+        {TAB_ORDER.map(([id, label]) => (
           <button
             key={id}
             role="tab"
+            type="button"
             className="tab"
             aria-selected={tab === id}
-            onClick={() => setTab(id)}
-            type="button"
+            onClick={() => {
+              setTab(id);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
           >
             {label}
           </button>

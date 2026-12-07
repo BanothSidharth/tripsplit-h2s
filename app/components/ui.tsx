@@ -1,24 +1,64 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
 import { formatPaise } from "@/lib/money";
 
 export function Money({
   paise,
   signed = false,
   className = "",
+  currency = "INR",
 }: {
   paise: number;
   signed?: boolean;
   className?: string;
+  currency?: string;
 }) {
   const prefix = signed && paise > 0 ? "+" : "";
   return (
     <span className={`money ${className}`}>
       {prefix}
-      {formatPaise(paise)}
+      {formatPaise(paise, currency)}
     </span>
   );
+}
+
+/** Counts a balance into view. Skipped entirely for reduced-motion visitors. */
+export function CountUp({
+  paise,
+  className = "",
+  currency = "INR",
+}: {
+  paise: number;
+  className?: string;
+  currency?: string;
+}) {
+  const [shown, setShown] = useState(paise);
+  const from = useRef(paise);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      setShown(paise);
+      from.current = paise;
+      return;
+    }
+    const start = performance.now();
+    const origin = from.current;
+    const delta = paise - origin;
+    let frame = 0;
+    const tick = (now: number) => {
+      const t = Math.min(1, (now - start) / 620);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setShown(Math.round(origin + delta * eased));
+      if (t < 1) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    from.current = paise;
+    return () => cancelAnimationFrame(frame);
+  }, [paise]);
+
+  return <span className={`money ${className}`}>{formatPaise(shown, currency)}</span>;
 }
 
 export function Field({
@@ -104,9 +144,12 @@ export function Sheet({
   );
 }
 
-export function Empty({ title, body }: { title: string; body: string }) {
+export function Empty({ title, body, icon = "✳" }: { title: string; body: string; icon?: string }) {
   return (
     <div className="empty">
+      <p aria-hidden style={{ fontSize: 26, lineHeight: 1, marginBottom: 10, opacity: 0.75 }}>
+        {icon}
+      </p>
       <p style={{ fontWeight: 650, color: "var(--ink)", marginBottom: 4 }}>{title}</p>
       <p className="small">{body}</p>
     </div>

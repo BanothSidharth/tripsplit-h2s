@@ -3,10 +3,18 @@
 import { useState } from "react";
 import { CATEGORIES, type Category } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
-import { Money } from "./ui";
+import { CountUp, Money } from "./ui";
 import type { TabProps } from "./types";
 
-function Bars({ items, alt = false }: { items: { label: string; paise: number }[]; alt?: boolean }) {
+function Bars({
+  items,
+  alt = false,
+  currency = "INR",
+}: {
+  items: { label: string; paise: number }[];
+  alt?: boolean;
+  currency?: string;
+}) {
   const max = Math.max(...items.map((item) => item.paise), 1);
   return (
     <div className="stack" style={{ gap: 8 }}>
@@ -20,7 +28,7 @@ function Bars({ items, alt = false }: { items: { label: string; paise: number }[
             />
           </span>
           <span className="money tiny" style={{ textAlign: "right" }}>
-            {formatPaise(item.paise)}
+            {formatPaise(item.paise, currency)}
           </span>
         </div>
       ))}
@@ -31,6 +39,7 @@ function Bars({ items, alt = false }: { items: { label: string; paise: number }[
 export default function SettleTab({ data, mutate, onToast }: TabProps) {
   const [busy, setBusy] = useState(false);
   const ledger = data.ledger;
+  const currency = data.trip.currency;
   const closed = data.trip.status === "closed";
   const isAdmin = data.me?.role === "admin" || data.me?.id === data.trip.adminMemberId;
 
@@ -68,15 +77,17 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
   }
 
   return (
-    <div className="stack">
+    <div className="stack stagger">
       <div className="card">
         <div className="row-between" style={{ alignItems: "flex-start", gap: 12 }}>
           <div>
             <p className="tiny muted">{closed ? "Trip closed" : "Live preview"}</p>
-            <p className="amount" style={{ fontSize: 30 }}>{formatPaise(ledger.totalPaise)}</p>
+            <p className="amount" style={{ fontSize: 30 }}>
+              <CountUp paise={ledger.totalPaise} currency={currency} />
+            </p>
             <p className="tiny muted">
               {ledger.expenses.length} expenses · {ledger.people.length} travellers ·{" "}
-              {formatPaise(Math.round(ledger.totalPaise / Math.max(ledger.people.length, 1)))} average
+              {formatPaise(Math.round(ledger.totalPaise / Math.max(ledger.people.length, 1)), currency)} average
             </p>
           </div>
           {isAdmin ? (
@@ -118,7 +129,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                   <span className="muted"> pays </span>
                   <strong>{transfer.toName}</strong>
                 </div>
-                <Money paise={transfer.paise} className="amount" />
+                <Money paise={transfer.paise} className="amount" currency={currency} />
               </div>
             ))}
           </div>
@@ -126,7 +137,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
         <p className="tiny muted" style={{ marginTop: 12 }}>
           {ledger.settlement.length} transfers instead of up to{" "}
           {Math.max(ledger.people.filter((person) => person.netPaise !== 0).length - 1, 0)}. Balances sum to{" "}
-          {formatPaise(ledger.people.reduce((sum, person) => sum + person.netPaise, 0))}.
+          {formatPaise(ledger.people.reduce((sum, person) => sum + person.netPaise, 0), currency)}.
         </p>
       </div>
 
@@ -135,16 +146,16 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
         <p className="tiny muted" style={{ marginBottom: 12 }}>
           The two numbers the settlement is derived from.
         </p>
-        <div className="list">
+        <div className="list stagger">
           {ledger.people.map((person) => (
             <div key={person.memberId} className="row-between" style={{ gap: 10 }}>
               <span className="small" style={{ fontWeight: 600 }}>
                 {person.name}
               </span>
               <span className="row money tiny" style={{ gap: 12 }}>
-                <span>paid {formatPaise(person.paidPaise)}</span>
-                <span className="muted">ate {formatPaise(person.consumedPaise)}</span>
-                <Money paise={person.netPaise} signed className={person.netPaise >= 0 ? "pos" : "neg"} />
+                <span>paid {formatPaise(person.paidPaise, currency)}</span>
+                <span className="muted">ate {formatPaise(person.consumedPaise, currency)}</span>
+                <Money paise={person.netPaise} signed currency={currency} className={person.netPaise >= 0 ? "pos" : "neg"} />
               </span>
             </div>
           ))}
@@ -153,12 +164,12 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
 
       <div className="card">
         <h2 style={{ marginBottom: 12 }}>By category</h2>
-        {categoryItems.length ? <Bars items={categoryItems} /> : <p className="muted small">No expenses yet.</p>}
+        {categoryItems.length ? <Bars items={categoryItems} currency={currency} /> : <p className="muted small">No expenses yet.</p>}
       </div>
 
       <div className="card">
         <h2 style={{ marginBottom: 12 }}>Day by day</h2>
-        {dayItems.length ? <Bars items={dayItems} alt /> : <p className="muted small">No expenses yet.</p>}
+        {dayItems.length ? <Bars items={dayItems} alt currency={currency} /> : <p className="muted small">No expenses yet.</p>}
       </div>
 
       <div className="card">
@@ -175,7 +186,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                 <span className="small" style={{ fontWeight: 600 }}>
                   {row.title}
                 </span>
-                <span className="money small">{formatPaise(row.totalPaise)}</span>
+                <span className="money small">{formatPaise(row.totalPaise, currency)}</span>
               </div>
               <p className="tiny muted">
                 {row.occurredOn} · {row.paidByName} paid · {row.participants.map((person) => person.name).join(", ")}

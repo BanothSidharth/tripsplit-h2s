@@ -4,10 +4,16 @@ Multi-stop trip planner with late joiners, partial splits, live balances, and a 
 balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
 
 **Live:** _add the Vercel URL here_
-**Demo trip:** open the site and press **Open the Rajasthan demo trip** — it clones the problem
-statement's worked example into your own session so you can mutate it without stepping on anyone else.
+**Demo trip:** open the site and press **Try the demo trip →** at the bottom of the *Start a trip* card —
+it clones the problem statement's worked example into your own session so you can mutate it without
+stepping on anyone else.
 
-![Landing](docs/screenshots/landing.png)
+Light and dark are both first-class, the toggle persists, and the first paint is theme-correct (no white
+flash for a dark-theme visitor).
+
+| Light | Dark |
+| --- | --- |
+| ![Landing](docs/screenshots/landing.png) | ![Landing, dark](docs/screenshots/landing-dark.png) |
 
 ---
 
@@ -20,12 +26,16 @@ statement's worked example into your own session so you can mutate it without st
 | 4.3 Expenses | Title, amount, category, date, one payer, equal or exact split, fixed costs entered up front, per-expense overrides |
 | 4.4 Live balances | Paid vs consumed vs net per person, polled every 2.5s |
 | 4.5 Settlement | Total, per-person spend, category chart, day-by-day chart, paid-vs-consumed table, minimised transfers |
-| 4.6 Frontend | Mobile-first, consistent design tokens, skeletons, empty states, error toasts, two-tap-ish expense entry |
+| 4.6 Frontend | Mobile-first, design tokens, light + dark themes, skeleton/empty/error states, staggered motion, animated tab pill, count-up totals, two-tap-ish expense entry |
 | 4.7 Deployment | Vercel + Supabase Postgres, `.env.example`, no keys in the repo |
 
 | Route | Expenses | Settlement |
 | --- | --- | --- |
 | ![Route](docs/screenshots/route.png) | ![Expenses](docs/screenshots/expenses.png) | ![Settlement](docs/screenshots/settlement.png) |
+
+| Route (dark) | Settlement (dark) |
+| --- | --- |
+| ![Route, dark](docs/screenshots/route-dark.png) | ![Settlement, dark](docs/screenshots/settlement-dark.png) |
 
 ---
 
@@ -80,7 +90,8 @@ toast says "Someone else changed this a moment ago." No lost updates, no silent 
 
 ## Stack
 
-- **Next.js 15** (App Router) + TypeScript, no UI framework, ~1.5k lines of hand-written CSS tokens
+- **Next.js 15** (App Router) + TypeScript, no UI framework, ~1.9k lines of hand-written CSS tokens
+  with a full light/dark theme pair (including `prefers-color-scheme` and a persisted toggle)
 - **Supabase Postgres** used as *plain Postgres*. The browser never talks to the database: every query
   runs in a route handler with the service-role connection string, so there is no RLS policy to get
   wrong and no auth provider to configure.
@@ -103,10 +114,16 @@ With no `DATABASE_URL` the app uses an in-memory store, so the demo works with z
 lost on restart — that is the point.
 
 ```bash
-npm test             # 17 tests: rounding, all nine edge cases, concurrency, route edits
+npm test                        # 35 tests: rounding, nine edge cases, every numbered 4.x requirement
 npm run typecheck
 npm run build
+npm run verify:live http://localhost:3000   # 23 checks over HTTP, against a running server
 ```
+
+`verify:live` is the one to run against the deployed URL before submitting: it creates a throwaway
+trip and walks the brief over the same API an evaluator would touch — joins, route insertion, modes,
+equal/exact splits, the late-joiner override, a 409 on a stale write, the closed-trip lock, and the
+settlement invariants.
 
 ## Deploy it
 
@@ -143,7 +160,8 @@ Pushkar renumbers positions and leaves Delhi→Jaipur's train untouched.
 
 ## The nine edge cases
 
-`tests/ledger.test.ts` and `tests/service.test.ts` cover the Section 5 table directly:
+`tests/ledger.test.ts`, `tests/service.test.ts` and `tests/acceptance.test.ts` cover the Section 5
+table directly, plus one test per numbered 4.x requirement (35 tests total):
 
 1. Mid-trip join — Neha is not charged for the hotel or the Day 2 dinner
 2. Early leave — a leaver is not charged after their last day, and becomes a creditor
@@ -162,6 +180,8 @@ Pushkar renumbers positions and leaves Delhi→Jaipur's train untouched.
 - **Live polling** with pause-when-hidden.
 - **Admin inclusion override** — add a late joiner to an earlier expense, visibly marked.
 - **Leaver handling that pays people out** — a departed member stays in the settlement as a creditor.
+- **Light / dark theme** — persisted toggle, respects `prefers-color-scheme`, no flash on first paint.
+- **Base currency per trip** (INR, USD, EUR, GBP, AED, SGD) with money formatted through `Intl`.
 - **CSV export** of every expense and per-person share.
 - **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.
 - **"Fill equally"** in exact mode, so exact splits are not a typing exercise.
@@ -170,5 +190,6 @@ Pushkar renumbers positions and leaves Delhi→Jaipur's train untouched.
 
 - Realtime is polling, not websockets. Fine for a demo, not for 50 concurrent editors.
 - Stops are reordered with up/down buttons rather than drag and drop.
-- One currency per trip, displayed values formatted for INR.
+- One base currency per trip (chosen at creation); displayed values follow it, but there is no FX
+  conversion between currencies.
 - The demo clone always names the admin Aman; rename in the People tab.

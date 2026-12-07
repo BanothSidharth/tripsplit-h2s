@@ -11,6 +11,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ExpenseWithLinks | null>(null);
   const closed = data.trip.status === "closed";
+  const currency = data.trip.currency;
   const rows = [...data.ledger.expenses].sort((a, b) => (a.occurredOn < b.occurredOn ? 1 : -1));
 
   return (
@@ -20,7 +21,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
           <div>
             <p className="tiny muted">Trip spend so far</p>
             <p className="amount" style={{ fontSize: 28 }}>
-              {formatPaise(data.ledger.totalPaise)}
+              {formatPaise(data.ledger.totalPaise, currency)}
             </p>
             <p className="tiny muted">
               {rows.length} expenses · {data.ledger.people.filter((person) => person.paidPaise > 0).length} people paid
@@ -36,18 +37,19 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
 
       {rows.length === 0 ? (
         <Empty
+          icon="🧾"
           title="No expenses yet"
           body="Add the first one: who paid, how much, and who was on the trip that day."
         />
       ) : (
-        <div className="list">
+        <div className="list stagger">
           {rows.map((row) => {
             const category = CATEGORIES.find((item) => item.id === row.category);
             return (
               <button
                 key={row.id}
                 type="button"
-                className="item"
+                className="item item-hover"
                 style={{ textAlign: "left", cursor: closed ? "default" : "pointer", width: "100%" }}
                 onClick={() => !closed && setEditing(data.expenses.find((expense) => expense.id === row.id) ?? null)}
               >
@@ -65,7 +67,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
                     {row.participants.length === 1 ? "way" : "ways"}
                   </p>
                 </div>
-                <span className="amount">{formatPaise(row.totalPaise)}</span>
+                <span className="amount">{formatPaise(row.totalPaise, currency)}</span>
               </button>
             );
           })}
@@ -128,6 +130,7 @@ function ExpenseSheet({
   onToast: (message: string | null) => void;
 }) {
   const members = data.members;
+  const currency = data.trip.currency;
   const [amount, setAmount] = useState(expense ? (expense.totalPaise / 100).toFixed(2).replace(/\.00$/, "") : "");
   const [title, setTitle] = useState(expense?.title ?? "");
   const [category, setCategory] = useState<Category>(expense?.category ?? "food");
@@ -281,8 +284,6 @@ function ExpenseSheet({
               className="input"
               type="date"
               value={occurredOn}
-              min={data.trip.startDay}
-              max={data.trip.endDay}
               onChange={(event) => setOccurredOn(event.target.value)}
               required
             />
@@ -365,7 +366,7 @@ function ExpenseSheet({
             </div>
             {previewShares.length > 0 ? (
               <p className="tiny muted">
-                {formatPaise(previewShares[0].paise)} each for {previewShares.length}
+                {formatPaise(previewShares[0].paise, currency)} each for {previewShares.length}
                 {previewShares.some((share) => share.paise !== previewShares[0].paise) ? " (rounded, extra paisa to the senior member)" : ""}
               </p>
             ) : null}
@@ -381,7 +382,7 @@ function ExpenseSheet({
             hint={
               totalPaise === null
                 ? "Enter the total first."
-                : `Shares must add up to ${formatPaise(totalPaise)} — currently ${formatPaise(exactSum)}.`
+                : `Shares must add up to ${formatPaise(totalPaise, currency)} — currently ${formatPaise(exactSum, currency)}.`
             }
           >
             <div className="stack" style={{ gap: 8 }}>

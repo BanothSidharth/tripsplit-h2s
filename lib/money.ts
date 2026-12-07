@@ -13,17 +13,16 @@ export function parsePaise(input: string | number): number {
 }
 
 export function formatPaise(paise: number, currency = "INR"): string {
-  const sign = paise < 0 ? "-" : "";
-  const abs = Math.abs(paise);
-  const rupees = Math.floor(abs / 100);
-  const cents = abs % 100;
-  const whole = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 }).format(rupees);
-  const symbol = currency === "INR" ? "₹" : `${currency} `;
-  if (cents === 0) return `${sign}${symbol}${whole}`;
-  return `${sign}${symbol}${whole}.${String(cents).padStart(2, "0")}`;
-}
-
-/** "₹1,234.50" for inputs, and never a float in the data path. */
-export function paiseToInput(paise: number): string {
-  return (paise / 100).toFixed(2).replace(/\.00$/, "");
+  const value = paise / 100;
+  const whole = paise % 100 === 0;
+  try {
+    return new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
+      style: "currency",
+      currency,
+      minimumFractionDigits: whole ? 0 : 2,
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return `${currency} ${value.toFixed(whole ? 0 : 2)}`;
+  }
 }

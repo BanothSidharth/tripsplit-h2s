@@ -10,10 +10,11 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
   const isAdmin = data.me?.role === "admin" || data.me?.id === data.trip.adminMemberId;
   const closed = data.trip.status === "closed";
   const people = data.ledger.people;
+  const currency = data.trip.currency;
   const total = data.ledger.totalPaise;
 
   return (
-    <div className="stack">
+    <div className="stack stagger">
       <div className="card">
         <h2 style={{ marginBottom: 2 }}>Who is owed what</h2>
         <p className="tiny muted" style={{ marginBottom: 14 }}>
@@ -26,7 +27,7 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
             {people.map((person) => {
               const share = total === 0 ? 0 : Math.round((person.consumedPaise / total) * 100);
               return (
-                <div key={person.memberId} className="item item-soft" style={{ alignItems: "center" }}>
+                <div key={person.memberId} className="item item-soft item-hover" style={{ alignItems: "center" }}>
                   <div className="grow">
                     <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                       <strong>{person.name}</strong>
@@ -38,13 +39,14 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
                       ) : null}
                     </div>
                     <p className="tiny muted">
-                      paid {formatPaise(person.paidPaise)} · consumed {formatPaise(person.consumedPaise)} ·{" "}
+                      paid {formatPaise(person.paidPaise, currency)} · consumed {formatPaise(person.consumedPaise, currency)} ·{" "}
                       {share}% of the trip
                     </p>
                   </div>
                   <div style={{ textAlign: "right" }}>
                     <Money
                       paise={person.netPaise}
+                      currency={currency}
                       signed
                       className={`amount ${person.netPaise > 0 ? "pos" : person.netPaise < 0 ? "neg" : ""}`}
                     />

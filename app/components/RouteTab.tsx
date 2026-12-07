@@ -16,6 +16,21 @@ function humanTime(value: string | null): string {
   return `${date.slice(5)} · ${time.slice(0, 5)}`;
 }
 
+/** "Duration of stay" is derived from arrival to departure, and shown only when both exist. */
+function stayLabel(stop: Stop): string {
+  if (!stop.arriveOn || !stop.departOn) return "";
+  const from = new Date(stop.arriveOn).getTime();
+  const to = new Date(stop.departOn).getTime();
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return "";
+  const minutes = Math.round((to - from) / 60_000);
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor((minutes % 1440) / 60);
+  const rest = minutes % 60;
+  if (days > 0) return `${days}d ${hours}h stay`;
+  if (hours > 0) return `${hours}h ${rest}m stay`;
+  return `${Math.max(rest, 1)}m stay`;
+}
+
 export default function RouteTab({ data, mutate, onToast }: TabProps) {
   const [editing, setEditing] = useState<Stop | null>(null);
   const [modeStop, setModeStop] = useState<Stop | null>(null);
@@ -50,7 +65,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
 
   return (
     <div className="stack">
-      <div className="card">
+      <div className="card rise">
         <div className="row-between" style={{ marginBottom: 14 }}>
           <div>
             <h2>The route</h2>
@@ -68,63 +83,67 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
         {stops.length === 0 ? (
           <p className="muted small">No stops yet. Add the first one.</p>
         ) : (
-          <div className="route-line">
+          <div className="route-line stagger">
             {stops.map((stop, index) => {
               const last = index === stops.length - 1;
+              const mode = MODES.find((option) => option.id === modeOf(stop));
+              const times = [humanTime(stop.arriveOn), humanTime(stop.departOn)].filter(Boolean).join(" → ");
+              const stay = stayLabel(stop);
+
               return (
-                <div key={stop.id} style={{ position: "relative", paddingBottom: last ? 0 : 4 }}>
-                  <span className={`stop-dot ${last ? "last" : ""}`} aria-hidden />
-                  <div className="row-between" style={{ gap: 10, alignItems: "flex-start" }}>
-                    <div className="grow">
-                      <div className="row" style={{ gap: 8 }}>
-                        <strong style={{ fontSize: 16 }}>{stop.name}</strong>
-                        {index === 0 ? <span className="badge">Start</span> : null}
-                        {last ? <span className="badge">End</span> : null}
+                <div key={stop.id}>
+                  <div className="stop">
+                    <span className={`stop-dot ${last ? "last" : ""}`} aria-hidden />
+                    <div className="row-between" style={{ gap: 10, alignItems: "flex-start" }}>
+                      <div className="grow">
+                        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                          <span className="stop-name">{stop.name}</span>
+                          {index === 0 ? <span className="badge">Start</span> : null}
+                          {last ? <span className="badge">End</span> : null}
+                        </div>
+                        <p className="stop-meta">
+                          {[times, stay].filter(Boolean).join(" · ") || "No times yet"}
+                        </p>
+                        {stop.note ? <p className="stop-note">{stop.note}</p> : null}
                       </div>
-                      <p className="tiny muted">
-                        {[humanTime(stop.arriveOn), humanTime(stop.departOn)].filter(Boolean).join(" → ") ||
-                          "No times yet"}
-                      </p>
-                      {stop.note ? <p className="small" style={{ marginTop: 4 }}>{stop.note}</p> : null}
+                      {!closed ? (
+                        <div className="stop-actions">
+                          <button
+                            type="button"
+                            className="btn btn-icon btn-ghost"
+                            aria-label={`Move ${stop.name} up`}
+                            disabled={index === 0 || busy}
+                            onClick={() => move(index, -1)}
+                          >
+                            ↑
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-icon btn-ghost"
+                            aria-label={`Move ${stop.name} down`}
+                            disabled={last || busy}
+                            onClick={() => move(index, 1)}
+                          >
+                            ↓
+                          </button>
+                          <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(stop)}>
+                            Edit
+                          </button>
+                        </div>
+                      ) : null}
                     </div>
-                    {!closed ? (
-                      <div className="row" style={{ gap: 2 }}>
-                        <button
-                          type="button"
-                          className="btn btn-icon btn-ghost"
-                          aria-label={`Move ${stop.name} up`}
-                          disabled={index === 0 || busy}
-                          onClick={() => move(index, -1)}
-                        >
-                          ↑
-                        </button>
-                        <button
-                          type="button"
-                          className="btn btn-icon btn-ghost"
-                          aria-label={`Move ${stop.name} down`}
-                          disabled={last || busy}
-                          onClick={() => move(index, 1)}
-                        >
-                          ↓
-                        </button>
-                        <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(stop)}>
-                          Edit
-                        </button>
-                      </div>
-                    ) : null}
                   </div>
 
                   {!last ? (
-                    <div className="mode-link" style={{ marginLeft: 0 }}>
-                      <span aria-hidden>↓</span>
+                    <div className="mode-link">
+                      <span aria-hidden style={{ opacity: 0.5 }}>↓</span>
                       <button
                         type="button"
                         className="mode-btn"
                         onClick={() => !closed && setModeStop(stop)}
                         title={closed ? "Trip closed" : "Change travel mode"}
                       >
-                        {MODES.find((mode) => mode.id === modeOf(stop))?.icon}{" "}
-                        {MODES.find((mode) => mode.id === modeOf(stop))?.label}
+                        <span aria-hidden>{mode?.icon}</span> {mode?.label}
                       </button>
                     </div>
                   ) : null}
@@ -136,7 +155,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <p className="tiny muted" style={{ textAlign: "center" }}>
-        Route changes show up for everyone on the next refresh — usually within three seconds.
+        Route changes reach everyone on the next refresh — usually within three seconds.
       </p>
 
       <Sheet open={modeStop !== null} title="How are you getting there?" onClose={() => setModeStop(null)}>
@@ -231,11 +250,25 @@ function StopSheet({
           const ok = stop
             ? await mutate(`/stops/${stop.id}`, {
                 method: "PATCH",
-                body: { name, modeToNext: mode, arriveOn: arriveOn || null, departOn: departOn || null, note, version: stop.version },
+                body: {
+                  name,
+                  modeToNext: mode,
+                  arriveOn: arriveOn || null,
+                  departOn: departOn || null,
+                  note,
+                  version: stop.version,
+                },
               })
             : await mutate("/stops", {
                 method: "POST",
-                body: { name, modeToNext: mode, arriveOn: arriveOn || null, departOn: departOn || null, note, afterStopId: afterId || null },
+                body: {
+                  name,
+                  modeToNext: mode,
+                  arriveOn: arriveOn || null,
+                  departOn: departOn || null,
+                  note,
+                  afterStopId: afterId || null,
+                },
               });
           setBusy(false);
           if (ok) await onSaved();
@@ -243,16 +276,26 @@ function StopSheet({
         }}
       >
         <Field label="Stop name" htmlFor="stop-name">
-          <input id="stop-name" className="input" value={name} onChange={(event) => setName(event.target.value)} required />
+          <input
+            id="stop-name"
+            className="input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+          />
         </Field>
 
         {!stop ? (
-          <Field label="Insert after" htmlFor="after-stop" hint="Pick a stop to place this one in the middle of the route.">
+          <Field
+            label="Insert after"
+            htmlFor="after-stop"
+            hint="Pick a stop to place this one in the middle of the route."
+          >
             <select id="after-stop" className="select" value={afterId} onChange={(event) => setAfterId(event.target.value)}>
-              <option value="">At the end</option>
+              <option value="">At the end, before the destination</option>
               {stops.slice(0, -1).map((row) => (
                 <option key={row.id} value={row.id}>
-                  {row.name}
+                  After {row.name}
                 </option>
               ))}
             </select>
@@ -298,10 +341,20 @@ function StopSheet({
         </div>
 
         <Field label="Notes" htmlFor="stop-note" hint="Where you are staying, what to see, anything the group needs.">
-          <textarea id="stop-note" className="textarea" rows={3} value={note} onChange={(event) => setNote(event.target.value)} />
+          <textarea
+            id="stop-note"
+            className="textarea"
+            rows={3}
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+          />
         </Field>
 
-        {error ? <p className="small" style={{ color: "var(--warn)" }}>{error}</p> : null}
+        {error ? (
+          <p className="small" style={{ color: "var(--warn)" }}>
+            {error}
+          </p>
+        ) : null}
 
         <div className="row-between">
           {stop ? (
