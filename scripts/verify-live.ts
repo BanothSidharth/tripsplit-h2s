@@ -80,6 +80,14 @@ async function main() {
   // 4.1.2 / 4.1.3 join by code
   const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya", pin: "1234" });
   check("4.1.2", "join via share code", joined.status === 200 && joined.data.member?.name === "Riya");
+
+  // logging out must clear the seat without deleting the member
+  const beforeLogout = (await riya.call(`/api/trips/${code}`)).data.me?.name;
+  await riya.call("/api/session", "DELETE");
+  const afterLogout = (await riya.call(`/api/trips/${code}`)).data.me;
+  check("logout", "logging out clears the session", Boolean(beforeLogout) && afterLogout === null, String(afterLogout));
+  await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya", pin: "1234" });
+
   check(
     "4.1.3",
     "join date and time recorded",

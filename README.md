@@ -272,6 +272,9 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
   **you** are the payer. On a laptop, where `upi://` has nothing to open, the same sheet offers the ID to
   copy instead of pretending to work. The intent is percent-encoded by hand: `URLSearchParams` writes a
   space as `+`, and several UPI apps reject the whole intent when they see one.
+- **Log out, or switch seats** — the people button in the trip header shows who you are signed in as, with a
+  **Switch user** form and **Log out**. Switching with a different name and PIN moves this browser to that
+  seat and leaves yours on the trip, waiting for its PIN — no duplicate traveller, no lost history.
 - **Trip activity** — the clock button in the trip header lists who joined, left, added a stop, logged an
   expense, or closed the trip, newest first, with a colour per kind.
 - **Installable (PWA)** — web manifest, maskable icons and a service worker. The app shell and fonts are

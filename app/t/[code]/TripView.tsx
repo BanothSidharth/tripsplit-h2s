@@ -38,6 +38,10 @@ export default function TripView({ code }: { code: string }) {
   const [tab, setTab] = useState<Tab>("route");
   const [toast, setToast] = useState<string | null>(null);
   const [showActivity, setShowActivity] = useState(false);
+  const [showAccount, setShowAccount] = useState(false);
+  const [switchName, setSwitchName] = useState("");
+  const [switchPin, setSwitchPin] = useState("");
+  const [switching, setSwitching] = useState(false);
   const [joinName, setJoinName] = useState("");
   const [joinPin, setJoinPin] = useState("");
   const [joining, setJoining] = useState(false);
@@ -243,6 +247,14 @@ export default function TripView({ code }: { code: string }) {
             <button
               type="button"
               className="btn btn-icon btn-ghost"
+              aria-label="Your account"
+              onClick={() => setShowAccount(true)}
+            >
+              <Icon name="users" size={16} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-icon btn-ghost"
               aria-label="Trip activity"
               onClick={() => setShowActivity(true)}
             >
@@ -354,6 +366,81 @@ export default function TripView({ code }: { code: string }) {
           {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
         </div>
       </main>
+
+      {showAccount ? (
+        <Sheet open title="You" onClose={() => setShowAccount(false)}>
+          <div className="stack">
+            <p className="small">
+              Signed in as <strong>{data.me?.name}</strong>
+              {data.me?.role === "admin" ? " · admin" : ""}
+            </p>
+
+            <div className="card" style={{ padding: 14 }}>
+              <p className="eyebrow">Switch user</p>
+              <p className="tiny muted" style={{ margin: "6px 0 10px" }}>
+                Someone else on this device? Enter their name and PIN — you leave this seat and take theirs.
+              </p>
+              <div className="stack" style={{ gap: 8 }}>
+                <input
+                  className="input"
+                  placeholder="Their name"
+                  aria-label="Name to switch to"
+                  value={switchName}
+                  onChange={(event) => setSwitchName(event.target.value)}
+                />
+                <input
+                  className="input"
+                  inputMode="numeric"
+                  pattern="[0-9]{4}"
+                  maxLength={4}
+                  placeholder="Their 4-digit PIN"
+                  aria-label="PIN to switch to"
+                  value={switchPin}
+                  onChange={(event) => setSwitchPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
+                />
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={switching || !switchName.trim() || switchPin.length !== 4}
+                  onClick={async () => {
+                    setSwitching(true);
+                    try {
+                      const result = await api<{ member: { name: string } }>(`/api/trips/${code}/join`, {
+                        method: "POST",
+                        body: { name: switchName.trim(), pin: switchPin },
+                      });
+                      setShowAccount(false);
+                      setToast(`Now ${result.member.name}`);
+                      await load();
+                    } catch (caught) {
+                      setToast(caught instanceof Error ? caught.message : "Could not switch");
+                    } finally {
+                      setSwitching(false);
+                    }
+                  }}
+                >
+                  {switching ? "Switching…" : "Switch user"}
+                </button>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              className="btn btn-block"
+              onClick={async () => {
+                await fetch("/api/session", { method: "DELETE" });
+                window.location.href = "/";
+              }}
+            >
+              Log out
+            </button>
+            <p className="tiny muted">
+              Logging out forgets this browser&apos;s seat. Your name stays on the trip — come back with the same
+              name and PIN.
+            </p>
+          </div>
+        </Sheet>
+      ) : null}
 
       {showActivity ? (
         <Sheet open title="Trip activity" onClose={() => setShowActivity(false)}>

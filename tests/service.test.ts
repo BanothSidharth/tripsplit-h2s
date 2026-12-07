@@ -167,6 +167,26 @@ describe("joining twice with a PIN", () => {
     assert.equal(asStranger.myPin, null);
   });
 
+  it("switches seats when a signed-in member enters another name", async () => {
+    const { repo, code, trip } = await freshTrip();
+    const meera = await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    assert.equal((await service.memberFor(repo, code, "device-a"))?.id, meera.member.id);
+
+    // same browser, someone else's credentials
+    const switched = await service.joinTrip(repo, code, "Zoya", "device-a", "9090");
+    assert.equal(switched.switched, true);
+    assert.equal(switched.member.name, "Zoya");
+
+    const now = await service.memberFor(repo, code, "device-a");
+    assert.equal(now?.name, "Zoya");
+
+    // the seat they left is still on the trip, waiting for its PIN
+    const all = await repo.members(trip.id);
+    assert.equal(all.some((m) => m.name === "Meera"), true);
+    // admin + Riya (joined by freshTrip) + Meera + Zoya
+    assert.equal(all.length, 4);
+  });
+
   it("refuses the name when the PIN is wrong", async () => {
     const { repo, code } = await freshTrip();
     await service.joinTrip(repo, code, "Meera", "device-a", "4821");

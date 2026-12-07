@@ -195,16 +195,26 @@ export async function joinTrip(
   if (!trip) throw notFound("That trip link does not exist");
 
   const existing = await repo.memberByKey(trip.id, sessionKey);
-  if (existing) return { trip, member: publicMember(existing), rejoined: false };
+  const hasCredentials = Boolean(rawPin && String(rawPin).trim());
+  if (existing && !hasCredentials) {
+    return { trip, member: publicMember(existing), rejoined: false, switched: false };
+  }
 
   const name = cleanName(rawName, "name");
   const pin = requirePin(rawPin);
-
-  // Someone with this name is already on the trip: same PIN means "this is me", so we
-  // re-attach them instead of creating a second traveller with the same name.
   const sameName = (await repo.members(trip.id)).find(
     (row) => row.name.trim().toLowerCase() === name.trim().toLowerCase(),
   );
+
+  // Signed in, and the credentials name the same person: nothing to do.
+  if (existing && existing.id === sameName?.id && pinMatches(existing, trip.id, name, pin)) {
+    return { trip, member: publicMember(existing), rejoined: false, switched: false };
+  }
+
+  // Signed in as someone else: these credentials mean "switch user", so let go of the old row.
+  const previous = existing && existing.id !== sameName?.id ? existing : null;
+  if (previous) await detachSession(repo, previous, sessionKey);
+
   if (sameName) {
     if (sameName.pinHash && !pinMatches(sameName, trip.id, name, pin)) {
       throw new ApiError(409, "That name is already on this trip and the PIN does not match");
@@ -217,9 +227,16 @@ export async function joinTrip(
     });
     if (!linked) throw new ApiError(409, "Could not rejoin — try again");
     const member = (await repo.memberById(sameName.id))!;
-    await logActivity(repo, trip, member, "member", `${member.name} came back`);
-    return { trip, member: publicMember(member), rejoined: true };
+    await logActivity(
+      repo,
+      trip,
+      member,
+      "member",
+      previous ? `${previous.name} switched to ${member.name}` : `${member.name} came back`,
+    );
+    return { trip, member: publicMember(member), rejoined: true, switched: Boolean(previous) };
   }
+
   const member: Member = {
     id: randomUUID(),
     tripId: trip.id,
@@ -234,8 +251,27 @@ export async function joinTrip(
     version: 1,
   };
   await repo.insertMember(member);
-  await logActivity(repo, trip, member, "member", `${member.name} joined`);
-  return { trip, member: publicMember(member), rejoined: true };
+  await logActivity(
+    repo,
+    trip,
+    member,
+    "member",
+    previous ? `${previous.name} switched to ${member.name}` : `${member.name} joined`,
+  );
+  return { trip, member: publicMember(member), rejoined: true, switched: Boolean(previous) };
+}
+
+/** Removes one session's access to a member without deleting the member. */
+async function detachSession(repo: Repo, member: Member, sessionKey: string) {
+  if (member.anonKey === sessionKey) {
+    // park the owner on an unusable key; "" would match every keyless session
+    await repo.updateMember(member.id, { anonKey: `retired:${randomUUID()}` });
+    return;
+  }
+  const rest = (member.altKeys ?? []).filter((key) => key !== sessionKey);
+  if (rest.length !== (member.altKeys ?? []).length) {
+    await repo.updateMember(member.id, { altKeys: rest });
+  }
 }
 
 export interface TripPatch {
