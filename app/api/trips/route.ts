@@ -44,6 +44,7 @@ export async function POST(req: NextRequest) {
         endDay: body.endDay ?? "",
         currency: body.currency,
         adminName: body.adminName ?? "",
+        adminPin: body.adminPin,
       },
       key,
     );

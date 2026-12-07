@@ -85,6 +85,10 @@ export interface Member {
   upiId: string | null;
   /** scrypt hash of their 4-digit PIN; never leaves the server */
   pinHash?: string | null;
+  /** AES-GCM sealed copy of the PIN, revealed only to its owner */
+  pinSealed?: string | null;
+  /** extra sessions that rejoned with the same name + PIN; the original stays valid */
+  altKeys?: string[] | null;
   role: Role;
   version: number;
 }
@@ -207,4 +211,6 @@ export interface ViewerSnapshot extends Snapshot {
   activeToday: string[];
   /** newest first; empty on older responses */
   activity?: Activity[];
+  /** the caller's own PIN, decrypted; null for members without one */
+  myPin?: string | null;
 }

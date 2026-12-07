@@ -142,6 +142,31 @@ describe("joining twice with a PIN", () => {
     assert.equal((await repo.members(trip.id)).length, membersAfterFirst);
   });
 
+  it("keeps the first device signed in after a rejoin from another device", async () => {
+    const { repo, code } = await freshTrip();
+    const first = await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    await service.joinTrip(repo, code, "Meera", "device-b", "4821");
+
+    const a = await service.memberFor(repo, code, "device-a");
+    const b = await service.memberFor(repo, code, "device-b");
+    assert.equal(a?.id, first.member.id);
+    assert.equal(b?.id, first.member.id);
+    assert.equal((await repo.tripsBySession("device-b")).length, 1);
+  });
+
+  it("reveals the PIN to its owner and nobody else", async () => {
+    const { repo, code } = await freshTrip();
+    const joined = await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    const snapshot = await service.snapshotByCode(repo, code);
+
+    const asMeera = service.withLedger(snapshot, await repo.memberById(joined.member.id));
+    assert.equal(asMeera.myPin, "4821");
+    assert.equal(JSON.stringify(asMeera).includes("pinSealed"), false);
+
+    const asStranger = service.withLedger(snapshot, null);
+    assert.equal(asStranger.myPin, null);
+  });
+
   it("refuses the name when the PIN is wrong", async () => {
     const { repo, code } = await freshTrip();
     await service.joinTrip(repo, code, "Meera", "device-a", "4821");

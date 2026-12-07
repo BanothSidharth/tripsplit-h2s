@@ -83,6 +83,7 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
               isAdmin={Boolean(isAdmin)}
               closed={closed}
               isMe={member.id === data.me?.id}
+              myPin={data.myPin}
               mutate={mutate}
               onToast={onToast}
             />
@@ -110,6 +111,7 @@ function MemberRow({
   isAdmin,
   closed,
   isMe,
+  myPin,
   mutate,
   onToast,
 }: {
@@ -117,6 +119,7 @@ function MemberRow({
   isAdmin: boolean;
   closed: boolean;
   isMe: boolean;
+  myPin?: string | null;
   mutate: TabProps["mutate"];
   onToast: (message: string | null) => void;
 }) {
@@ -124,6 +127,7 @@ function MemberRow({
   const [upiId, setUpiId] = useState(member.upiId ?? "");
   const [name, setName] = useState(member.name);
   const [renaming, setRenaming] = useState(false);
+  const [showPin, setShowPin] = useState(false);
   const [busy, setBusy] = useState(false);
   const [joinedTime, setJoinedTime] = useState<string | null>(null);
   const canEdit = isAdmin || isMe;
@@ -261,6 +265,34 @@ function MemberRow({
               />
             </label>
           ) : null}
+        </div>
+      ) : null}
+
+      {isMe && myPin ? (
+        <div className="pin-row">
+          <span className="pin-label">Your PIN</span>
+          <button
+            type="button"
+            className="btn btn-sm pin-value"
+            aria-label={showPin ? "Hide your PIN" : "Show your PIN"}
+            onClick={() => setShowPin((value) => !value)}
+          >
+            {showPin ? myPin : "••••"}
+          </button>
+          {showPin ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              onClick={async () => {
+                await copyText(myPin);
+                onToast("PIN copied");
+              }}
+            >
+              <Icon name="copy" size={13} />
+              Copy
+            </button>
+          ) : null}
+          <span className="tiny muted">same name + PIN brings you back</span>
         </div>
       ) : null}
 

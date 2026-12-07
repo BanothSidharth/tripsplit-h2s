@@ -1,4 +1,12 @@
-import { randomInt, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
+import {
+  createCipheriv,
+  createDecipheriv,
+  randomBytes,
+  randomInt,
+  randomUUID,
+  scryptSync,
+  timingSafeEqual,
+} from "node:crypto";
 import { buildLedger, activeOn } from "./ledger";
 import { today } from "./dates";
 import { parsePaise } from "./money";
@@ -144,7 +152,7 @@ export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey:
     joinedAt: new Date().toISOString(),
     leftDay: null,
     upiId: null,
-    pinHash: hashPin(trip.id, input.adminName, requirePin(input.adminPin ?? String(randomInt(1000, 10000)))),
+    ...pinFields(trip.id, input.adminName, input.adminPin ?? String(randomInt(1000, 10000))),
     role: "admin",
     version: 1,
   };
@@ -201,10 +209,11 @@ export async function joinTrip(
     if (sameName.pinHash && !pinMatches(sameName, trip.id, name, pin)) {
       throw new ApiError(409, "That name is already on this trip and the PIN does not match");
     }
+    // Additive: the original device keeps its session, the new one is remembered too.
     const linked = await repo.updateMember(sameName.id, {
-      anonKey: sessionKey,
+      altKeys: [...(sameName.altKeys ?? []), sessionKey].slice(-8),
       // a member with no PIN (demo data, pre-PIN trips) claims it now
-      pinHash: sameName.pinHash ?? hashPin(trip.id, name, pin),
+      ...(sameName.pinHash ? {} : pinFields(trip.id, name, pin)),
     });
     if (!linked) throw new ApiError(409, "Could not rejoin — try again");
     const member = (await repo.memberById(sameName.id))!;
@@ -220,7 +229,7 @@ export async function joinTrip(
     joinedAt: new Date().toISOString(),
     leftDay: null,
     upiId: null,
-    pinHash: hashPin(trip.id, name, pin),
+    ...pinFields(trip.id, name, pin),
     role: "member",
     version: 1,
   };
@@ -316,8 +325,38 @@ export function money(paise: number): string {
 
 export const PIN_RE = /^\d{4}$/;
 
+/**
+ * The hash verifies a rejoin; this sealed copy lets the owner see their own PIN again.
+ * AES-GCM keeps a database dump from handing out everyone's rejoin token.
+ */
+const PIN_KEY = scryptSync(process.env.SESSION_SECRET ?? "tripsplit-dev-pin", "tripsplit-pin-v1", 32);
+
+function sealPin(pin: string): string {
+  const iv = randomBytes(12);
+  const cipher = createCipheriv("aes-256-gcm", PIN_KEY, iv);
+  const body = Buffer.concat([cipher.update(pin, "utf8"), cipher.final()]);
+  return [iv, cipher.getAuthTag(), body].map((part) => part.toString("base64")).join(".");
+}
+
+export function openPin(sealed: string | null | undefined): string | null {
+  if (!sealed) return null;
+  try {
+    const [iv, tag, body] = sealed.split(".").map((part) => Buffer.from(part, "base64"));
+    const decipher = createDecipheriv("aes-256-gcm", PIN_KEY, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(body), decipher.final()]).toString("utf8");
+  } catch {
+    return null;
+  }
+}
+
 function hashPin(tripId: string, name: string, pin: string): string {
   return scryptSync(pin, `${tripId}|${name.trim().toLowerCase()}`, 32).toString("hex");
+}
+
+function pinFields(tripId: string, name: string, pin: string) {
+  const clean = requirePin(pin);
+  return { pinHash: hashPin(tripId, name, clean), pinSealed: sealPin(clean) };
 }
 
 function pinMatches(member: Member, tripId: string, name: string, pin: string): boolean {
@@ -329,7 +368,7 @@ function pinMatches(member: Member, tripId: string, name: string, pin: string): 
 
 /** Members as the client may see them: everything except the PIN hash. */
 export function publicMember<T extends Member>(member: T): T {
-  const { pinHash: _pinHash, ...rest } = member;
+  const { pinHash: _pinHash, pinSealed: _pinSealed, ...rest } = member;
   return rest as T;
 }
 
@@ -782,6 +821,7 @@ export function withLedger(snapshot: Snapshot, me: Member | null, now = today())
     ...snapshot,
     // PIN hashes must never reach a browser, even a member's own
     members: publicMembers(snapshot.members),
+    myPin: me ? openPin(me.pinSealed) : null,
     ledger: buildLedger(snapshot),
     me: me ? publicMember(me) : null,
     serverToday: now,

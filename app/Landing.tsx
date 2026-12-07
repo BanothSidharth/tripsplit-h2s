@@ -301,34 +301,34 @@ export default function Landing() {
                     </div>
                   </Field>
                 </div>
-                <div className="row" style={{ gap: 10 }}>
-                  <Field label="Your PIN" htmlFor="admin-pin" hint="4 digits. Same name + PIN brings you back to this trip.">
+                <Field label="Your name" htmlFor="admin-name">
+                  <div className="input-icon">
+                    <Icon name="users" size={15} />
+                    <input
+                      id="admin-name"
+                      className="input"
+                      value={adminName}
+                      onChange={(event) => setAdminName(event.target.value)}
+                      placeholder="Aman"
+                      required
+                    />
+                  </div>
+                </Field>
+                <div className="row form-split" style={{ gap: 10 }}>
+                  <Field label="Your PIN" htmlFor="admin-pin" hint="4 digits — your way back in.">
                     <input
                       id="admin-pin"
                       className="input"
                       inputMode="numeric"
-                      pattern="\\d{4}"
+                      pattern="[0-9]{4}"
                       maxLength={4}
                       value={adminPin}
-                      onChange={(event) => setAdminPin(event.target.value.replace(/\\D/g, "").slice(0, 4))}
+                      onChange={(event) => setAdminPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
                       placeholder="1234"
                       required
                     />
                   </Field>
-                  <Field label="Your name" htmlFor="admin-name">
-                    <div className="input-icon">
-                      <Icon name="users" size={15} />
-                      <input
-                        id="admin-name"
-                        className="input"
-                        value={adminName}
-                        onChange={(event) => setAdminName(event.target.value)}
-                        placeholder="Aman"
-                        required
-                      />
-                    </div>
-                  </Field>
-                  <div style={{ maxWidth: 132 }}>
+                  <div>
                     <Field label="Currency" htmlFor="currency">
                       <select
                         id="currency"
@@ -405,10 +405,10 @@ export default function Landing() {
                     id="join-pin"
                     className="input"
                     inputMode="numeric"
-                    pattern="\\d{4}"
+                    pattern="[0-9]{4}"
                     maxLength={4}
                     value={joinPin}
-                    onChange={(event) => setJoinPin(event.target.value.replace(/\\D/g, "").slice(0, 4))}
+                    onChange={(event) => setJoinPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
                     placeholder="1234"
                     required
                   />

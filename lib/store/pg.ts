@@ -74,7 +74,7 @@ export class PgRepo implements Repo {
     if (!anonKey) return [];
     const rows = await db()`select t.* from trips t
       join trip_members m on m.trip_id = t.id
-      where m.anon_key = ${anonKey}
+      where m.anon_key = ${anonKey} or ${anonKey} = any(coalesce(m.alt_keys, '{}'))
       order by t.created_at desc
       limit 30`;
     const seen = new Set<string>();
@@ -109,7 +109,10 @@ export class PgRepo implements Repo {
   }
 
   async memberByKey(tripId: string, anonKey: string) {
-    const rows = await db()`select * from trip_members where trip_id = ${tripId} and anon_key = ${anonKey} limit 1`;
+    const rows = await db()`select * from trip_members
+      where trip_id = ${tripId}
+        and (anon_key = ${anonKey} or ${anonKey} = any(coalesce(alt_keys, '{}')))
+      limit 1`;
     return rows[0] ? camelRow<Member>(rows[0]) : null;
   }
 

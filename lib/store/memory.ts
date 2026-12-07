@@ -42,7 +42,9 @@ export class MemoryRepo implements Repo {
   async tripsBySession(anonKey: string) {
     if (!anonKey) return [];
     const tripIds = new Set(
-      [...this.memberRows.values()].filter((member) => member.anonKey === anonKey).map((member) => member.tripId),
+      [...this.memberRows.values()]
+        .filter((member) => member.anonKey === anonKey || (member.altKeys ?? []).includes(anonKey))
+        .map((member) => member.tripId),
     );
     return [...this.trips.values()]
       .filter((trip) => tripIds.has(trip.id))
@@ -67,7 +69,9 @@ export class MemoryRepo implements Repo {
 
   async memberByKey(tripId: string, anonKey: string) {
     const found = [...this.memberRows.values()].find(
-      (member) => member.tripId === tripId && member.anonKey === anonKey,
+      (member) =>
+        member.tripId === tripId &&
+        (member.anonKey === anonKey || (member.altKeys ?? []).includes(anonKey)),
     );
     return found ? structuredClone(found) : null;
   }

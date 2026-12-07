@@ -203,10 +203,10 @@ export default function TripView({ code }: { code: string }) {
                 id="join-pin"
                 className="input"
                 inputMode="numeric"
-                pattern="\d{4}"
+                pattern="[0-9]{4}"
                 maxLength={4}
                 value={joinPin}
-                onChange={(event) => setJoinPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                onChange={(event) => setJoinPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
                 placeholder="4 digits"
                 required
               />
