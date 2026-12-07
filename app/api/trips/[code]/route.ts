@@ -18,10 +18,10 @@ export async function GET(req: NextRequest, context: Context) {
 
 export async function PATCH(req: NextRequest, context: Context) {
   const { code } = await context.params;
-  const { key, isNew } = sessionKeyFor(req);
+  const { key } = sessionKeyFor(req);
   return route(async () => {
     const body = await readJson<TripPatch>(req);
     const trip = await patchTrip(getRepo(), code, key, body);
     return { trip };
-  }, isNew ? key : key);
+  }, key);
 }
