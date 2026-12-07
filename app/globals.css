@@ -2233,3 +2233,11 @@ button,
   vertical-align: -2px;
   margin-left: 3px;
 }
+
+/* A touch screen gets the depth from shadows, not from a live transform: a
+   permanent perspective() would rasterise the card text on iOS. */
+@media (hover: none), (prefers-reduced-motion: reduce) {
+  .tilt {
+    transform: none;
+  }
+}
