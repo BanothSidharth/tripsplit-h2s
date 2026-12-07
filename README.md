@@ -6,6 +6,7 @@ balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 202
 **Live:** https://tripsplit-h2s.vercel.app
 **Repo:** https://github.com/BanothSidharth/tripsplit-h2s
 **Spec checklist:** every line of the brief mapped to code and tests — [`docs/SPEC-CHECKLIST.md`](docs/SPEC-CHECKLIST.md)
+**Demo video (36s):** [`docs/tripsplit-demo.mp4`](docs/tripsplit-demo.mp4) — multi-stop route, a joiner, an expense, and the settlement
 **Demo trip:** open the site and press **Try the demo trip →** at the bottom of the *Start a trip* card —
 it clones the problem statement's worked example into your own session so you can mutate it without
 stepping on anyone else.

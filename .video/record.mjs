@@ -128,7 +128,12 @@ await scene(4, 5.1, async (page) => {
   await page.type("#expense-amount", "850", { delay: 70 });
   await page.type("#expense-title", "Scooter fuel", { delay: 45 });
   await sleep(400);
-  await tapText(page, "Add expense", ".sheet button");
+  await page.evaluate(() => {
+    const btn = [...document.querySelectorAll('.sheet button[type="submit"]')].at(-1);
+    const r = btn.getBoundingClientRect();
+    window.__tap(r.left + r.width / 2, r.top + r.height / 2);
+    btn.click();
+  });
   await sleep(1400);
 });
 
