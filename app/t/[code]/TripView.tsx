@@ -186,7 +186,7 @@ export default function TripView({ code }: { code: string }) {
             {data.stops.map((stop) => stop.name).join(" → ") || `${data.trip.origin} → ${data.trip.destination}`}
           </p>
           <p className="tiny muted">
-            {data.trip.startDay} → {data.trip.endDay} · {data.members.length} travellers ·{" "}
+            {data.trip.startDay} → {data.trip.endDay} · {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"} ·{" "}
             {data.ledger.expenses.length} expenses · settled in {data.ledger.settlement.length} transfers
           </p>
         </div>
