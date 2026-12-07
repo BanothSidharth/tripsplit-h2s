@@ -202,21 +202,32 @@ function MemberRow({
           </p>
         </div>
         {isAdmin && !closed && !isMe && !renaming ? (
-          <button
-            type="button"
-            className="btn btn-icon btn-ghost member-trash"
-            aria-label={`Remove ${member.name}`}
-            disabled={busy}
-            onClick={async () => {
-              if (!window.confirm(`Remove ${member.name} from this trip?`)) return;
-              setBusy(true);
-              const ok = await mutate(`/members/${member.id}`, { method: "DELETE" });
-              setBusy(false);
-              onToast(ok ? `${member.name} removed` : null);
-            }}
-          >
-            <Icon name="close" size={15} />
-          </button>
+          <div className="member-tools">
+            <button
+              type="button"
+              className="btn btn-icon btn-ghost"
+              aria-label={`Rename ${member.name}`}
+              disabled={busy}
+              onClick={() => setRenaming(true)}
+            >
+              <Icon name="pencil" size={14} />
+            </button>
+            <button
+              type="button"
+              className="btn btn-icon btn-ghost member-trash"
+              aria-label={`Remove ${member.name}`}
+              disabled={busy}
+              onClick={async () => {
+                if (!window.confirm(`Remove ${member.name} from this trip?`)) return;
+                setBusy(true);
+                const ok = await mutate(`/members/${member.id}`, { method: "DELETE" });
+                setBusy(false);
+                onToast(ok ? `${member.name} removed` : null);
+              }}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </div>
         ) : null}
       </div>
 
@@ -246,7 +257,7 @@ function MemberRow({
           </label>
 
           {!closed ? (
-            <label className="member-field">
+            <div className="member-field">
               <span>Last day</span>
               <input
                 className="input"
@@ -263,7 +274,20 @@ function MemberRow({
                   if (!ok) setLeftDay(member.leftDay ?? "");
                 }}
               />
-            </label>
+              {member.leftDay ? (
+                <button
+                  type="button"
+                  className="btn btn-sm btn-ghost"
+                  disabled={busy}
+                  onClick={async () => {
+                    setLeftDay("");
+                    await patch({ leftDay: null }, `${member.name} is back on the trip`);
+                  }}
+                >
+                  Rejoin
+                </button>
+              ) : null}
+            </div>
           ) : null}
         </div>
       ) : null}
@@ -292,30 +316,9 @@ function MemberRow({
               Copy
             </button>
           ) : null}
-          <span className="tiny muted">same name + PIN brings you back</span>
         </div>
       ) : null}
 
-      {isAdmin && !closed && !isMe && !renaming ? (
-        <div className="member-actions">
-          <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setRenaming(true)}>
-            Rename
-          </button>
-          {member.leftDay ? (
-            <button
-              type="button"
-              className="btn btn-sm btn-ghost"
-              disabled={busy}
-              onClick={async () => {
-                setLeftDay("");
-                await patch({ leftDay: null }, `${member.name} is back on the trip`);
-              }}
-            >
-              Rejoin
-            </button>
-          ) : null}
-        </div>
-      ) : null}
     </div>
   );
 }

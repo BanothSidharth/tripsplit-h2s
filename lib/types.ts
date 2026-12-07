@@ -30,7 +30,8 @@ export type IconName =
   | "download"
   | "calendar"
   | "route"
-  | "arrowUpRight";
+  | "arrowUpRight"
+  | "pencil";
 
 export const MODES: { id: Mode; label: string; icon: IconName }[] = [
   { id: "car", label: "Car / cab", icon: "car" },

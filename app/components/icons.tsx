@@ -169,6 +169,12 @@ const PATHS: Record<IconName, React.ReactNode> = {
       <path d="M7.9 16.4 16.1 7.6" strokeDasharray="2.4 3" />
     </>
   ),
+  pencil: (
+    <>
+      <path d="M4 20h4.2L19 9.2a2.1 2.1 0 0 0 0-3L17.8 5a2.1 2.1 0 0 0-3 0L4 15.8V20Z" />
+      <path d="M13.6 6.4l4 4" />
+    </>
+  ),
   arrowUpRight: (
     <>
       <path d="M7 17 17 7" />
