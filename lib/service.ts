@@ -1,4 +1,4 @@
-import { randomInt, randomUUID } from "node:crypto";
+import { randomInt, randomUUID, scryptSync, timingSafeEqual } from "node:crypto";
 import { buildLedger, activeOn } from "./ledger";
 import { today } from "./dates";
 import { parsePaise } from "./money";
@@ -101,6 +101,8 @@ export interface CreateTripInput {
   endDay: Day;
   currency?: string;
   adminName: string;
+  /** 4 digits; lets the admin come back on another device without duplicating themselves */
+  adminPin?: string;
 }
 
 export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey: string) {
@@ -142,6 +144,7 @@ export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey:
     joinedAt: new Date().toISOString(),
     leftDay: null,
     upiId: null,
+    pinHash: hashPin(trip.id, input.adminName, requirePin(input.adminPin ?? String(randomInt(1000, 10000)))),
     role: "admin",
     version: 1,
   };
@@ -163,17 +166,51 @@ export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey:
   }));
   for (const stop of stops) await repo.insertStop(stop);
 
-  return { trip, member: admin };
+  // the generated PIN is shown once, so an API client can still come back later
+  return { trip, member: publicMember(admin) };
 }
 
-export async function joinTrip(repo: Repo, code: string, rawName: string, sessionKey: string) {
+function requirePin(value: unknown): string {
+  const pin = String(value ?? "").trim();
+  if (!PIN_RE.test(pin)) throw badRequest("Your PIN has to be 4 digits");
+  return pin;
+}
+
+export async function joinTrip(
+  repo: Repo,
+  code: string,
+  rawName: string,
+  sessionKey: string,
+  rawPin?: string,
+) {
   const trip = await repo.tripByCode(code);
   if (!trip) throw notFound("That trip link does not exist");
 
   const existing = await repo.memberByKey(trip.id, sessionKey);
-  if (existing) return { trip, member: existing, rejoined: false };
+  if (existing) return { trip, member: publicMember(existing), rejoined: false };
 
   const name = cleanName(rawName, "name");
+  const pin = requirePin(rawPin);
+
+  // Someone with this name is already on the trip: same PIN means "this is me", so we
+  // re-attach them instead of creating a second traveller with the same name.
+  const sameName = (await repo.members(trip.id)).find(
+    (row) => row.name.trim().toLowerCase() === name.trim().toLowerCase(),
+  );
+  if (sameName) {
+    if (sameName.pinHash && !pinMatches(sameName, trip.id, name, pin)) {
+      throw new ApiError(409, "That name is already on this trip and the PIN does not match");
+    }
+    const linked = await repo.updateMember(sameName.id, {
+      anonKey: sessionKey,
+      // a member with no PIN (demo data, pre-PIN trips) claims it now
+      pinHash: sameName.pinHash ?? hashPin(trip.id, name, pin),
+    });
+    if (!linked) throw new ApiError(409, "Could not rejoin — try again");
+    const member = (await repo.memberById(sameName.id))!;
+    await logActivity(repo, trip, member, "member", `${member.name} came back`);
+    return { trip, member: publicMember(member), rejoined: true };
+  }
   const member: Member = {
     id: randomUUID(),
     tripId: trip.id,
@@ -183,12 +220,13 @@ export async function joinTrip(repo: Repo, code: string, rawName: string, sessio
     joinedAt: new Date().toISOString(),
     leftDay: null,
     upiId: null,
+    pinHash: hashPin(trip.id, name, pin),
     role: "member",
     version: 1,
   };
   await repo.insertMember(member);
   await logActivity(repo, trip, member, "member", `${member.name} joined`);
-  return { trip, member, rejoined: true };
+  return { trip, member: publicMember(member), rejoined: true };
 }
 
 export interface TripPatch {
@@ -276,6 +314,29 @@ export function money(paise: number): string {
   return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
+export const PIN_RE = /^\d{4}$/;
+
+function hashPin(tripId: string, name: string, pin: string): string {
+  return scryptSync(pin, `${tripId}|${name.trim().toLowerCase()}`, 32).toString("hex");
+}
+
+function pinMatches(member: Member, tripId: string, name: string, pin: string): boolean {
+  if (!member.pinHash) return false;
+  const candidate = Buffer.from(hashPin(tripId, name, pin), "hex");
+  const stored = Buffer.from(member.pinHash, "hex");
+  return candidate.length === stored.length && timingSafeEqual(candidate, stored);
+}
+
+/** Members as the client may see them: everything except the PIN hash. */
+export function publicMember<T extends Member>(member: T): T {
+  const { pinHash: _pinHash, ...rest } = member;
+  return rest as T;
+}
+
+export function publicMembers<T extends Member>(members: T[]): T[] {
+  return members.map((member) => publicMember(member));
+}
+
 export interface MemberPatch {
   version?: number;
   name?: string;
@@ -303,13 +364,19 @@ export async function patchMember(repo: Repo, code: string, sessionKey: string, 
   if (!isSelf) requireAdmin(trip, member);
 
   const next: Partial<Member> = {};
-  if (patch.name !== undefined) next.name = cleanName(patch.name, "name");
+  if (patch.name !== undefined) {
+    if (!isSelf) requireAdmin(trip, member);
+    next.name = cleanName(patch.name, "name");
+  }
   if (patch.leftDay !== undefined) {
     if (patch.leftDay !== null && !isDay(patch.leftDay)) throw badRequest("Invalid leave date");
     if (!isSelf) requireAdmin(trip, member);
     next.leftDay = patch.leftDay;
   }
-  if (patch.upiId !== undefined) next.upiId = cleanUpi(patch.upiId);
+  if (patch.upiId !== undefined) {
+    if (!isSelf) requireAdmin(trip, member);
+    next.upiId = cleanUpi(patch.upiId);
+  }
   if (patch.version !== undefined && patch.version !== target.version) throw conflict(target.version);
   if (!Object.keys(next).length) return target;
 
@@ -337,7 +404,32 @@ export async function patchMember(repo: Repo, code: string, sessionKey: string, 
       next.upiId ? `${target.name} added a UPI ID` : `${target.name} removed their UPI ID`,
     );
   }
-  return (await repo.memberById(target.id))!;
+  return publicMember((await repo.memberById(target.id))!);
+}
+
+/** Admin removes someone who joined by mistake. Refused once they touch money. */
+export async function removeMember(repo: Repo, code: string, sessionKey: string, memberId: string) {
+  const { trip, member } = await requireMember(repo, code, sessionKey);
+  requireAdmin(trip, member);
+  if (memberId === trip.adminMemberId) throw badRequest("The admin cannot be removed");
+  const target = await repo.memberById(memberId);
+  if (!target || target.tripId !== trip.id) throw notFound("No such member");
+
+  const expenses = await repo.expenses(trip.id);
+  const tangled = expenses.some(
+    (expense) =>
+      expense.paidByMemberId === memberId ||
+      expense.participants.some((row) => row.memberId === memberId),
+  );
+  if (tangled) {
+    throw badRequest(
+      `${target.name} is on an expense — set a last day instead, so the money stays correct`,
+    );
+  }
+
+  await repo.deleteMember(memberId);
+  await logActivity(repo, trip, member, "member", `removed ${target.name}`);
+  return { removed: memberId };
 }
 
 export interface StopInput {
@@ -688,8 +780,10 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
 export function withLedger(snapshot: Snapshot, me: Member | null, now = today()): ViewerSnapshot {
   return {
     ...snapshot,
+    // PIN hashes must never reach a browser, even a member's own
+    members: publicMembers(snapshot.members),
     ledger: buildLedger(snapshot),
-    me,
+    me: me ? publicMember(me) : null,
     serverToday: now,
     activeToday: snapshot.members.filter((member) => activeOn(member, now)).map((member) => member.id),
   };

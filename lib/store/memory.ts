@@ -76,6 +76,10 @@ export class MemoryRepo implements Repo {
     this.memberRows.set(member.id, structuredClone(member));
   }
 
+  async deleteMember(id: string) {
+    this.memberRows.delete(id);
+  }
+
   async updateMember(id: string, patch: Patch<Member>, expectVersion?: number) {
     return this.patchRow(this.memberRows, id, patch, expectVersion);
   }

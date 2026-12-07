@@ -1,6 +1,9 @@
 /**
- * Build a UPI deep link. Every UPI app on Android understands this URI; iOS apps
- * register the same scheme. `am` is optional: omit it and the payer types the amount.
+ * Build a UPI deep link.
+ *
+ * Encoded by hand on purpose: URLSearchParams writes a space as "+", and several UPI
+ * apps reject the whole intent when they see one ("something went wrong"). Everything
+ * here is percent-encoded, so spaces become %20.
  */
 export function upiLink(input: {
   vpa: string;
@@ -8,16 +11,21 @@ export function upiLink(input: {
   amountPaise?: number;
   note?: string;
   currency?: string;
+  ref?: string;
 }): string {
-  const params = new URLSearchParams();
-  params.set("pa", input.vpa);
-  params.set("pn", input.name);
-  params.set("cu", input.currency ?? "INR");
+  const enc = (value: string) => encodeURIComponent(value);
+  const parts = [`pa=${enc(input.vpa)}`, `pn=${enc(input.name)}`, `cu=${enc(input.currency ?? "INR")}`];
+
   if (input.amountPaise && input.amountPaise > 0) {
-    params.set("am", (input.amountPaise / 100).toFixed(2));
+    parts.push(`am=${(input.amountPaise / 100).toFixed(2)}`);
   }
-  if (input.note) params.set("tn", input.note);
-  return `upi://pay?${params.toString()}`;
+  if (input.note) {
+    // NPCI caps the note at 50 characters; longer notes are truncated by apps anyway.
+    parts.push(`tn=${enc(input.note.slice(0, 45))}`);
+  }
+  parts.push(`tr=${enc(input.ref ?? `TS${Date.now()}`)}`);
+
+  return `upi://pay?${parts.join("&")}`;
 }
 
 /** True on phones, where a upi:// link actually opens an app. */

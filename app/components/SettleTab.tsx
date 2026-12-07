@@ -331,18 +331,20 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                 </div>
                 <div className="col pay-side">
                   <Money paise={transfer.paise} className="amount" currency={currency} />
-                  {memberById.get(transfer.toMemberId)?.upiId ? (
-                    <button
-                      type="button"
-                      className="btn btn-sm btn-primary pay-upi"
-                      onClick={() => setPayTarget({ memberId: transfer.toMemberId, paise: transfer.paise })}
-                    >
-                      <Icon name="arrowUpRight" size={13} />
-                      UPI
-                    </button>
-                  ) : (
-                    <span className="tiny muted">no UPI ID</span>
-                  )}
+                  {transfer.fromMemberId === data.me?.id ? (
+                    memberById.get(transfer.toMemberId)?.upiId ? (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-primary pay-upi"
+                        onClick={() => setPayTarget({ memberId: transfer.toMemberId, paise: transfer.paise })}
+                      >
+                        <Icon name="arrowUpRight" size={13} />
+                        Pay
+                      </button>
+                    ) : (
+                      <span className="tiny muted">they have no UPI ID</span>
+                    )
+                  ) : null}
                 </div>
               </div>
             ))}

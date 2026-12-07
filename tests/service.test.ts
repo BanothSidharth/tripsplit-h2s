@@ -24,7 +24,7 @@ async function freshTrip() {
     },
     ADMIN,
   );
-  const riya = await service.joinTrip(repo, trip.code, "Riya", RIYA);
+  const riya = await service.joinTrip(repo, trip.code, "Riya", RIYA, "1234");
   return { repo, trip, code: trip.code, riya: riya.member };
 }
 
@@ -131,6 +131,50 @@ describe("home page trip list", () => {
   });
 });
 
+describe("joining twice with a PIN", () => {
+  it("re-attaches the same traveller instead of creating a duplicate", async () => {
+    const { repo, code, trip } = await freshTrip();
+    const first = await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    const membersAfterFirst = (await repo.members(trip.id)).length;
+    const again = await service.joinTrip(repo, code, "Meera", "device-b", "4821");
+    assert.equal(again.member.id, first.member.id);
+    assert.equal(again.rejoined, true);
+    assert.equal((await repo.members(trip.id)).length, membersAfterFirst);
+  });
+
+  it("refuses the name when the PIN is wrong", async () => {
+    const { repo, code } = await freshTrip();
+    await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    await assert.rejects(() => service.joinTrip(repo, code, "Meera", "device-c", "0000"), /PIN does not match/);
+  });
+
+  it("needs exactly four digits", async () => {
+    const { repo, code } = await freshTrip();
+    await assert.rejects(() => service.joinTrip(repo, code, "Meera", "device-a", "12"), /4 digits/);
+  });
+
+  it("never sends the PIN hash to the client", async () => {
+    const { repo, code } = await freshTrip();
+    await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    const snapshot = await service.snapshotByCode(repo, code);
+    const viewer = service.withLedger(snapshot, null);
+    assert.equal(JSON.stringify(viewer).includes("pinHash"), false);
+  });
+
+  it("lets an admin remove a member who never touched money, and refuses once they have", async () => {
+    const { repo, code, trip, riya } = await freshTrip();
+    const ghost = await service.joinTrip(repo, code, "Ghost", "device-g", "1111");
+    await service.removeMember(repo, code, ADMIN, ghost.member.id);
+    assert.equal((await repo.members(trip.id)).some((m) => m.id === ghost.member.id), false);
+
+    await service.addExpense(repo, code, ADMIN, {
+      title: "Dinner", category: "food", amount: "600", occurredOn: "2026-11-15",
+      paidByMemberId: riya.id, splitMode: "equal",
+    });
+    await assert.rejects(() => service.removeMember(repo, code, ADMIN, riya.id), /last day/);
+  });
+});
+
 describe("membership windows", () => {
   it("does not charge a member for days after they left", async () => {
     const { repo, code } = await freshTrip();
@@ -215,7 +259,7 @@ describe("membership windows", () => {
   it("a joiner today is charged only from today, and never before", async () => {
     const { repo, code } = await freshTrip();
     const snapshot = (await service.getSnapshot(repo, code))!;
-    const neha = await service.joinTrip(repo, code, "Neha", NEHA);
+    const neha = await service.joinTrip(repo, code, "Neha", NEHA, "1234");
     assert.equal(neha.member.joinedDay, service.today());
 
     await service.addExpense(repo, code, ADMIN, {

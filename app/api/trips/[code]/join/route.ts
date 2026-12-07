@@ -9,8 +9,8 @@ export async function POST(req: NextRequest, context: Context) {
   const { code } = await context.params;
   const { key } = sessionKeyFor(req);
   return route(async () => {
-    const body = await readJson<{ name?: string }>(req);
-    const { trip, member } = await joinTrip(getRepo(), code, body.name ?? "", key);
-    return { code: trip.code, trip, member };
+    const body = await readJson<{ name?: string; pin?: string }>(req);
+    const { trip, member, rejoined } = await joinTrip(getRepo(), code, body.name ?? "", key, body.pin);
+    return { code: trip.code, trip, member, rejoined };
   }, key);
 }

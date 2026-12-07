@@ -122,6 +122,8 @@ function MemberRow({
 }) {
   const [leftDay, setLeftDay] = useState(member.leftDay ?? "");
   const [upiId, setUpiId] = useState(member.upiId ?? "");
+  const [name, setName] = useState(member.name);
+  const [renaming, setRenaming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [joinedTime, setJoinedTime] = useState<string | null>(null);
   const canEdit = isAdmin || isMe;
@@ -134,74 +136,138 @@ function MemberRow({
     );
   }, [member.joinedAt]);
 
+  const patch = async (body: Record<string, unknown>, message: string) => {
+    setBusy(true);
+    const ok = await mutate(`/members/${member.id}`, {
+      method: "PATCH",
+      body: { ...body, version: member.version },
+    });
+    setBusy(false);
+    if (ok) onToast(message);
+    return ok;
+  };
+
   return (
-    <div className="item" style={{ alignItems: "flex-start" }}>
-      <div className="grow">
-        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-          <strong>{member.name}</strong>
-          {isMe ? <span className="badge badge-accent">You</span> : null}
-          {member.role === "admin" ? <span className="badge">Admin</span> : null}
+    <div className="member-card" style={closed ? { opacity: 0.85 } : undefined}>
+      <div className="member-head">
+        <div className="grow" style={{ minWidth: 0 }}>
+          {renaming ? (
+            <div className="row" style={{ gap: 6 }}>
+              <input
+                className="input"
+                value={name}
+                autoFocus
+                aria-label={`New name for ${member.name}`}
+                onChange={(event) => setName(event.target.value)}
+                style={{ maxWidth: 190, padding: "7px 9px" }}
+              />
+              <button
+                type="button"
+                className="btn btn-sm btn-primary"
+                disabled={busy || !name.trim()}
+                onClick={async () => {
+                  const ok = await patch({ name: name.trim() }, `Renamed to ${name.trim()}`);
+                  if (ok) setRenaming(false);
+                }}
+              >
+                Save
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={() => {
+                  setName(member.name);
+                  setRenaming(false);
+                }}
+              >
+                Cancel
+              </button>
+            </div>
+          ) : (
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+              <strong>{member.name}</strong>
+              {isMe ? <span className="badge badge-accent">You</span> : null}
+              {member.role === "admin" ? <span className="badge">Admin</span> : null}
+              {member.upiId ? <span className="badge badge-accent">UPI</span> : null}
+            </div>
+          )}
+          <p className="tiny muted">
+            Joined {member.joinedDay}
+            {joinedTime ? ` at ${joinedTime}` : ""}
+            {member.leftDay ? ` · left after ${member.leftDay}` : " · still on the trip"}
+          </p>
         </div>
-        <p className="tiny muted">
-          Joined {member.joinedDay}
-          {joinedTime ? ` at ${joinedTime}` : ""}
-          {member.leftDay ? ` · left after ${member.leftDay}` : " · still on the trip"}
-        </p>
-      </div>
-      {canEdit ? (
-        <div className="upi-row">
-          <Icon name="spark" size={13} />
-          <input
-            className="input upi-input"
-            value={upiId}
-            placeholder={isMe ? "your UPI ID (name@bank)" : "UPI ID (optional)"}
-            aria-label={`UPI ID for ${member.name}`}
-            autoCapitalize="none"
-            autoCorrect="off"
-            spellCheck={false}
-            onChange={(event) => setUpiId(event.target.value)}
-            onBlur={async () => {
-              const next = upiId.trim().toLowerCase();
-              if (next === (member.upiId ?? "")) return;
+        {isAdmin && !closed && !isMe && !renaming ? (
+          <button
+            type="button"
+            className="btn btn-icon btn-ghost member-trash"
+            aria-label={`Remove ${member.name}`}
+            disabled={busy}
+            onClick={async () => {
+              if (!window.confirm(`Remove ${member.name} from this trip?`)) return;
               setBusy(true);
-              const ok = await mutate(`/members/${member.id}`, {
-                method: "PATCH",
-                body: { upiId: next || null, version: member.version },
-              });
+              const ok = await mutate(`/members/${member.id}`, { method: "DELETE" });
               setBusy(false);
-              if (ok) onToast(next ? `${member.name} can now be paid by UPI` : `${member.name}'s UPI ID removed`);
-              else setUpiId(member.upiId ?? "");
+              onToast(ok ? `${member.name} removed` : null);
             }}
-          />
-          {member.upiId ? <span className="badge badge-accent">UPI</span> : null}
+          >
+            <Icon name="close" size={15} />
+          </button>
+        ) : null}
+      </div>
+
+      {canEdit && !renaming ? (
+        <div className="member-fields">
+          <label className="member-field">
+            <span>UPI ID</span>
+            <input
+              className="input upi-input"
+              value={upiId}
+              placeholder="name@bank"
+              aria-label={`UPI ID for ${member.name}`}
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
+              onChange={(event) => setUpiId(event.target.value)}
+              onBlur={async () => {
+                const next = upiId.trim().toLowerCase();
+                if (next === (member.upiId ?? "")) return;
+                const ok = await patch(
+                  { upiId: next || null },
+                  next ? `${member.name} can now be paid by UPI` : `${member.name}'s UPI ID removed`,
+                );
+                if (!ok) setUpiId(member.upiId ?? "");
+              }}
+            />
+          </label>
+
+          {!closed ? (
+            <label className="member-field">
+              <span>Last day</span>
+              <input
+                className="input"
+                type="date"
+                value={leftDay}
+                aria-label={`Last day for ${member.name}`}
+                onChange={(event) => setLeftDay(event.target.value)}
+                onBlur={async () => {
+                  if ((leftDay || "") === (member.leftDay ?? "")) return;
+                  const ok = await patch(
+                    { leftDay: leftDay || null },
+                    leftDay ? `${member.name}'s last day is ${leftDay}` : `${member.name} is on the whole trip`,
+                  );
+                  if (!ok) setLeftDay(member.leftDay ?? "");
+                }}
+              />
+            </label>
+          ) : null}
         </div>
       ) : null}
 
-      {canEdit && !closed ? (
-        <div className="row" style={{ gap: 6 }}>
-          <input
-            className="input"
-            type="date"
-            value={leftDay}
-            style={{ maxWidth: 150, fontSize: 13, padding: "7px 8px" }}
-            aria-label={`Last day for ${member.name}`}
-            onChange={(event) => setLeftDay(event.target.value)}
-          />
-          <button
-            type="button"
-            className="btn btn-sm"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              const ok = await mutate(`/members/${member.id}`, {
-                method: "PATCH",
-                body: { leftDay: leftDay || null, version: member.version },
-              });
-              setBusy(false);
-              if (ok) onToast(leftDay ? `${member.name}'s last day is ${leftDay}` : `${member.name} is back on the trip`);
-            }}
-          >
-            {leftDay ? "Set last day" : "Clear"}
+      {isAdmin && !closed && !isMe && !renaming ? (
+        <div className="member-actions">
+          <button type="button" className="btn btn-sm btn-ghost" disabled={busy} onClick={() => setRenaming(true)}>
+            Rename
           </button>
           {member.leftDay ? (
             <button
@@ -210,13 +276,7 @@ function MemberRow({
               disabled={busy}
               onClick={async () => {
                 setLeftDay("");
-                setBusy(true);
-                const ok = await mutate(`/members/${member.id}`, {
-                  method: "PATCH",
-                  body: { leftDay: null, version: member.version },
-                });
-                setBusy(false);
-                if (ok) onToast(`${member.name} rejoined`);
+                await patch({ leftDay: null }, `${member.name} is back on the trip`);
               }}
             >
               Rejoin

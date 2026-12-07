@@ -39,6 +39,7 @@ export default function TripView({ code }: { code: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [showActivity, setShowActivity] = useState(false);
   const [joinName, setJoinName] = useState("");
+  const [joinPin, setJoinPin] = useState("");
   const [joining, setJoining] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -90,7 +91,7 @@ export default function TripView({ code }: { code: string }) {
     event.preventDefault();
     setJoining(true);
     try {
-      await api(`/api/trips/${code}/join`, { method: "POST", body: { name: joinName } });
+      await api(`/api/trips/${code}/join`, { method: "POST", body: { name: joinName, pin: joinPin } });
       await load();
       setTab("route");
     } catch (caught) {
@@ -193,6 +194,25 @@ export default function TripView({ code }: { code: string }) {
                 required
                 autoFocus
               />
+            </div>
+            <div className="field">
+              <label className="label" htmlFor="join-pin">
+                Your PIN
+              </label>
+              <input
+                id="join-pin"
+                className="input"
+                inputMode="numeric"
+                pattern="\d{4}"
+                maxLength={4}
+                value={joinPin}
+                onChange={(event) => setJoinPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                placeholder="4 digits"
+                required
+              />
+              <p className="tiny muted" style={{ marginTop: 6 }}>
+                Already on this trip? Enter the same name and PIN and you are back in — no duplicate traveller.
+              </p>
             </div>
             <button className="btn btn-primary btn-block" type="submit" disabled={joining}>
               {joining ? "Joining…" : "Join the trip"}

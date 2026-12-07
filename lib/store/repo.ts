@@ -16,6 +16,7 @@ export interface Repo {
   memberByKey(tripId: string, anonKey: string): Promise<Member | null>;
   insertMember(member: Member): Promise<void>;
   updateMember(id: string, patch: Patch<Member>, expectVersion?: number): Promise<boolean>;
+  deleteMember(id: string): Promise<void>;
 
   stops(tripId: string): Promise<Stop[]>;
   insertStop(stop: Stop): Promise<void>;

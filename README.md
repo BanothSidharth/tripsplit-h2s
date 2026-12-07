@@ -260,10 +260,18 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 - **Split by shares** — a third mode beside equal and exact. Give each person a weight (2 : 1 : 1) and
   the arithmetic uses the same largest-remainder rule, so a weighted split still adds up to the paisa.
   The sheet previews each person's amount live; "All equal" resets the weights.
+- **Join with a PIN, not a duplicate** — a 4-digit PIN is hashed (scrypt) and stored with the member.
+  Entering the same name and PIN from a different browser re-attaches you to your own row instead of
+  adding a second "Aman". A wrong PIN is refused. The hash is stripped from every response.
+- **Admin member controls** — the admin can rename anyone, set or clear their UPI ID, set a last day, or
+  remove someone outright when they joined by mistake. Removal is refused once that person is on an
+  expense, because deleting them would silently change who owes what — the UI then points at "last day".
 - **Pay by UPI** — each member can save a UPI ID in *Balances*. The settlement card then grows a **UPI**
   button that opens any UPI app with the payee and the exact amount prefilled; the sheet lets you edit
-  that amount first, so it covers a custom part-payment too. On a laptop, where `upi://` has nothing to
-  open, the same sheet offers the ID to copy instead of pretending to work.
+  that amount first, so it covers a custom part-payment too. The button only appears on transfers where
+  **you** are the payer. On a laptop, where `upi://` has nothing to open, the same sheet offers the ID to
+  copy instead of pretending to work. The intent is percent-encoded by hand: `URLSearchParams` writes a
+  space as `+`, and several UPI apps reject the whole intent when they see one.
 - **Trip activity** — the clock button in the trip header lists who joined, left, added a stop, logged an
   expense, or closed the trip, newest first, with a colour per kind.
 - **Installable (PWA)** — web manifest, maskable icons and a service worker. The app shell and fonts are

@@ -2791,3 +2791,69 @@ h3 {
     flex: 1;
   }
 }
+
+/* ============================================================ membership card */
+
+.member-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 14px 12px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--surface) 92%, var(--accent) 8%);
+}
+
+.member-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.member-trash {
+  flex: 0 0 auto;
+  color: var(--muted);
+}
+
+.member-trash:hover {
+  color: var(--warn);
+}
+
+.member-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 8px;
+}
+
+.member-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.member-field > span {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.member-field .input {
+  font-size: 13px;
+  padding: 7px 9px;
+  width: 100%;
+}
+
+.member-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 420px) {
+  .member-fields {
+    grid-template-columns: 1fr;
+  }
+}

@@ -39,6 +39,8 @@ export default function Landing() {
   const [startDay, setStartDay] = useState("");
   const [endDay, setEndDay] = useState("");
   const [adminName, setAdminName] = useState("");
+  const [adminPin, setAdminPin] = useState("");
+  const [joinPin, setJoinPin] = useState("");
   const [currency, setCurrency] = useState("INR");
 
   const [joinCode, setJoinCode] = useState("");
@@ -63,7 +65,7 @@ export default function Landing() {
     try {
       const result = await api<{ code: string }>("/api/trips", {
         method: "POST",
-        body: { name: tripName, origin, destination, startDay, endDay, adminName, currency },
+        body: { name: tripName, origin, destination, startDay, endDay, adminName, adminPin, currency },
       });
       router.push(`/t/${result.code}`);
     } catch (caught) {
@@ -80,7 +82,7 @@ export default function Landing() {
       const code = joinCode.trim().toUpperCase();
       const result = await api<{ code: string }>(`/api/trips/${code}/join`, {
         method: "POST",
-        body: { name: joinName },
+        body: { name: joinName, pin: joinPin },
       });
       router.push(`/t/${result.code}`);
     } catch (caught) {
@@ -300,6 +302,19 @@ export default function Landing() {
                   </Field>
                 </div>
                 <div className="row" style={{ gap: 10 }}>
+                  <Field label="Your PIN" htmlFor="admin-pin" hint="4 digits. Same name + PIN brings you back to this trip.">
+                    <input
+                      id="admin-pin"
+                      className="input"
+                      inputMode="numeric"
+                      pattern="\\d{4}"
+                      maxLength={4}
+                      value={adminPin}
+                      onChange={(event) => setAdminPin(event.target.value.replace(/\\D/g, "").slice(0, 4))}
+                      placeholder="1234"
+                      required
+                    />
+                  </Field>
                   <Field label="Your name" htmlFor="admin-name">
                     <div className="input-icon">
                       <Icon name="users" size={15} />
@@ -384,6 +399,19 @@ export default function Landing() {
                       required
                     />
                   </div>
+                </Field>
+                <Field label="Your PIN" htmlFor="join-pin" hint="4 digits. Already on this trip? The same PIN lets you back in.">
+                  <input
+                    id="join-pin"
+                    className="input"
+                    inputMode="numeric"
+                    pattern="\\d{4}"
+                    maxLength={4}
+                    value={joinPin}
+                    onChange={(event) => setJoinPin(event.target.value.replace(/\\D/g, "").slice(0, 4))}
+                    placeholder="1234"
+                    required
+                  />
                 </Field>
                 <button className="btn btn-block" type="submit" disabled={busy !== null}>
                   {busy === "join" ? "Joining…" : "Join trip"}

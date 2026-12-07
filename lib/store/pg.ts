@@ -211,6 +211,10 @@ export class PgRepo implements Repo {
     await db()`delete from expenses where id = ${id}`;
   }
 
+  async deleteMember(id: string) {
+    await db()`delete from trip_members where id = ${id}`;
+  }
+
   async activity(tripId: string, limit = 200) {
     const rows = await db()`select * from activity where trip_id = ${tripId} order by created_at desc limit ${limit}`;
     return rows.map((row) => camelRow<Activity>(row));

@@ -36,7 +36,7 @@ async function tripWith(names: { key: string; name: string }[] = []) {
   );
   const joined: Record<string, string> = {};
   for (const person of names) {
-    const { member } = await service.joinTrip(repo, trip.code, person.name, person.key);
+    const { member } = await service.joinTrip(repo, trip.code, person.name, person.key, "1234");
     joined[person.name] = member.id;
   }
   const snapshot = (await service.getSnapshot(repo, trip.code))!;
@@ -78,13 +78,13 @@ describe("4.1 trip and group management", () => {
 
   it("4.1.2/4.1.3 anyone joins by code at any time, and the join day is recorded", async () => {
     const { repo, code } = await tripWith();
-    const { member } = await service.joinTrip(repo, code, "Riya", RIYA);
+    const { member } = await service.joinTrip(repo, code, "Riya", RIYA, "1234");
     assert.equal(member.joinedDay, service.today());
     assert.equal(member.leftDay, null);
     assert.equal(member.role, "member");
 
     // joining twice with the same session is idempotent, not a duplicate member
-    const again = await service.joinTrip(repo, code, "Riya", RIYA);
+    const again = await service.joinTrip(repo, code, "Riya", RIYA, "1234");
     assert.equal(again.member.id, member.id);
     const snapshot = (await service.getSnapshot(repo, code))!;
     assert.equal(snapshot.members.length, 2);
@@ -270,7 +270,7 @@ describe("4.3 expense tracking", () => {
       audience: "auto",
       participantIds: [],
     });
-    const neha = await service.joinTrip(repo, code, "Neha", NEHA);
+    const neha = await service.joinTrip(repo, code, "Neha", NEHA, "1234");
 
     let ledger = buildLedger((await service.getSnapshot(repo, code))!);
     let row = ledger.expenses.find((expense) => expense.id === beforeJoin.id)!;

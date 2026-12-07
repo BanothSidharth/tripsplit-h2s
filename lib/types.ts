@@ -83,6 +83,8 @@ export interface Member {
   leftDay: Day | null;
   /** UPI VPA so the group can pay them without asking; null until they add one */
   upiId: string | null;
+  /** scrypt hash of their 4-digit PIN; never leaves the server */
+  pinHash?: string | null;
   role: Role;
   version: number;
 }

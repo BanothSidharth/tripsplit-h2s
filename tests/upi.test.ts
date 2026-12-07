@@ -20,8 +20,17 @@ describe("upi links", () => {
     assert.match(link, /pa=riya%40ybl/);
   });
 
-  it("escapes names that would otherwise break the query", () => {
-    const link = upiLink({ vpa: "a@b", name: "A & B", amountPaise: 100 });
-    assert.equal(link.includes("pn=A+%26+B") || link.includes("pn=A%20%26%20B"), true);
+  it("escapes names with %20, never the + that breaks UPI apps", () => {
+    const link = upiLink({ vpa: "a@b", name: "A & B", amountPaise: 100, note: "Rajasthan Trip" });
+    assert.equal(link.includes("+"), false, "a + in a UPI intent makes apps fail");
+    assert.match(link, /pn=A%20%26%20B/);
+    assert.match(link, /tn=Rajasthan%20Trip/);
+  });
+
+  it("carries a transaction reference and caps the note", () => {
+    const link = upiLink({ vpa: "a@b", name: "A", note: "x".repeat(80), ref: "TS1" });
+    assert.match(link, /tr=TS1/);
+    const note = new URL(link.replace("upi://pay?", "https://upi/pay?")).searchParams.get("tn") ?? "";
+    assert.equal(note.length, 45);
   });
 });

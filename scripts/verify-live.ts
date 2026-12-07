@@ -78,7 +78,7 @@ async function main() {
   check("home", "a stranger's session sees no trips", (anonymous.data.trips ?? []).length === 0);
 
   // 4.1.2 / 4.1.3 join by code
-  const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya" });
+  const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya", pin: "1234" });
   check("4.1.2", "join via share code", joined.status === 200 && joined.data.member?.name === "Riya");
   check(
     "4.1.3",
@@ -157,7 +157,7 @@ async function main() {
   check("4.3.3a", "late joiner not charged for earlier days", pastRow?.participants.length === 1, "only the admin was there");
 
   const third = new Client();
-  const neha = await third.call(`/api/trips/${code}/join`, "POST", { name: "Neha" });
+  const neha = await third.call(`/api/trips/${code}/join`, "POST", { name: "Neha", pin: "2468" });
   const override = await admin.call(`/api/trips/${code}/expenses/${pastBill.data.expense.id}`, "PATCH", {
     title: "Day one hotel",
     category: "stay",
