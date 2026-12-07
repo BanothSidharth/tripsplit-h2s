@@ -19,10 +19,6 @@ stepping on anyone else.
 Light is the default; dark is one tap away and persists. The first paint is theme-correct either way —
 no flash, because the theme is set by an inline script before the body renders.
 
-| Light | Dark |
-| --- | --- |
-| ![Landing](docs/screenshots/landing.jpg) | ![Landing, dark](docs/screenshots/landing-dark.jpg) |
-
 ---
 
 ## Extra features — all live on the deployed site
@@ -81,13 +77,8 @@ Every row below is something beyond the brief that works right now at
 | 4.6 Frontend | Mobile-first, design tokens, light + dark themes, skeleton/empty/error states, an animated donut, staggered motion, count-up totals, a thumb-reachable add button |
 | 4.7 Deployment | Vercel + Supabase Postgres, `.env.example`, no keys in the repo |
 
-| Route | Expenses | Settlement |
-| --- | --- | --- |
-| ![Route](docs/screenshots/route.jpg) | ![Expenses](docs/screenshots/expenses.jpg) | ![Settlement](docs/screenshots/settlement.jpg) |
-
-| Route (dark) | Settlement (dark) |
-| --- | --- |
-| ![Route, dark](docs/screenshots/route-dark.jpg) | ![Settlement, dark](docs/screenshots/settlement-dark.jpg) |
+The video above covers the screens; every claim in this table is also checked by `npm run verify:live`
+against the deployed URL.
 
 ---
 
