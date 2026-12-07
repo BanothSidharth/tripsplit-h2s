@@ -5,6 +5,7 @@ import Link from "next/link";
 import { api, ClientError } from "@/lib/client";
 import type { ViewerSnapshot } from "@/lib/types";
 import { Empty, Sheet, Toast } from "@/app/components/ui";
+import QrCode from "@/app/components/QrCode";
 import ThemeToggle from "@/app/components/ThemeToggle";
 import RouteTab from "@/app/components/RouteTab";
 import ExpensesTab from "@/app/components/ExpensesTab";
@@ -39,6 +40,8 @@ export default function TripView({ code }: { code: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [showActivity, setShowActivity] = useState(false);
   const [showAccount, setShowAccount] = useState(false);
+  const [showQr, setShowQr] = useState(false);
+  const [tripUrl, setTripUrl] = useState("");
   const [switchName, setSwitchName] = useState("");
   const [switchPin, setSwitchPin] = useState("");
   const [switching, setSwitching] = useState(false);
@@ -55,6 +58,10 @@ export default function TripView({ code }: { code: string }) {
     } catch (caught) {
       if (caught instanceof ClientError && caught.status === 404) setMissing(true);
     }
+  }, [code]);
+
+  useEffect(() => {
+    setTripUrl(`${window.location.origin}/t/${code}`);
   }, [code]);
 
   useEffect(() => {
@@ -297,6 +304,16 @@ export default function TripView({ code }: { code: string }) {
                 <Icon name={copied ? "check" : "copy"} size={14} />
               </button>
             </span>
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost code-qr"
+              aria-label="Show a QR code for this trip"
+              title="Show QR code"
+              onClick={() => setShowQr(true)}
+            >
+              <Icon name="pin" size={14} />
+              QR
+            </button>
             {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
           </div>
           <p className="trip-route">
@@ -366,6 +383,39 @@ export default function TripView({ code }: { code: string }) {
           {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
         </div>
       </main>
+
+      {showQr ? (
+        <Sheet open title="Scan to join" onClose={() => setShowQr(false)}>
+          <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
+            <QrCode value={tripUrl} />
+            <p className="small" style={{ marginTop: 4 }}>
+              Point a phone camera at this and the trip opens with the join screen.
+            </p>
+            <p className="tiny muted mono" style={{ wordBreak: "break-all" }}>
+              {tripUrl}
+            </p>
+            <div className="row" style={{ gap: 8 }}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={async () => {
+                  const ok = await copyText(tripUrl);
+                  setToast(ok ? "Invite link copied" : "Copy failed — select the link above");
+                }}
+              >
+                <Icon name="copy" size={14} />
+                Copy link
+              </button>
+              <button type="button" className="btn" onClick={() => setShowQr(false)}>
+                Done
+              </button>
+            </div>
+            <p className="tiny muted">
+              Join code <strong>{data.trip.code}</strong> works without the link.
+            </p>
+          </div>
+        </Sheet>
+      ) : null}
 
       {showAccount ? (
         <Sheet open title="You" onClose={() => setShowAccount(false)}>

@@ -814,8 +814,8 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
   for (const stop of demo.stops) map.set(stop.id, randomUUID());
   for (const expense of demo.expenses) map.set(expense.id, randomUUID());
 
-  // the demo admin gets a real PIN so "log out then come back" works on a demo trip too
-  const demoPin = String(randomInt(1000, 10000));
+  // every demo trip uses the same PIN, so "log out and come back" is a known secret
+  const demoPin = "1234";
   const members: Member[] = demo.members.map((member) => {
     const isAdmin = member.id === "m_aman";
     const name = isAdmin && rawName ? cleanName(rawName, "name") : member.name;

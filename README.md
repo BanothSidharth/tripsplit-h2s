@@ -272,6 +272,9 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
   **you** are the payer. On a laptop, where `upi://` has nothing to open, the same sheet offers the ID to
   copy instead of pretending to work. The intent is percent-encoded by hand: `URLSearchParams` writes a
   space as `+`, and several UPI apps reject the whole intent when they see one.
+- **QR to join** — a QR button beside the trip code opens a scannable code drawn **in the browser**
+  (no image service, so the invite link is never sent to a third party). Decoded back to the exact trip
+  URL in the test suite, and the demo trip's PIN is fixed at **1234** so anyone can leave and return.
 - **Log out, or switch seats** — the people button in the trip header shows who you are signed in as, with a
   **Switch user** form and **Log out**. Switching with a different name and PIN moves this browser to that
   seat and leaves yours on the trip, waiting for its PIN — no duplicate traveller, no lost history.

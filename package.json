@@ -14,11 +14,13 @@
   "dependencies": {
     "next": "^15.5.0",
     "postgres": "^3.4.5",
+    "qrcode": "^1.5.4",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
     "@types/node": "^22.10.2",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19.0.2",
     "@types/react-dom": "^19.0.2",
     "puppeteer-core": "^26.0.0",

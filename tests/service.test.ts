@@ -187,6 +187,18 @@ describe("joining twice with a PIN", () => {
     assert.equal(all.length, 4);
   });
 
+  it("gives every demo trip the same 1234 PIN", async () => {
+    const repo = new MemoryRepo();
+    const demo = await service.cloneDemo(repo, "device-demo");
+    const member = await service.memberFor(repo, demo.trip.code, "device-demo");
+    const snapshot = await service.snapshotByCode(repo, demo.trip.code);
+    assert.equal(service.withLedger(snapshot, member).myPin, "1234");
+
+    // and it really is the way back in
+    const back = await service.joinTrip(repo, demo.trip.code, demo.member.name, "device-new", "1234");
+    assert.equal(back.member.id, demo.member.id);
+  });
+
   it("refuses the name when the PIN is wrong", async () => {
     const { repo, code } = await freshTrip();
     await service.joinTrip(repo, code, "Meera", "device-a", "4821");
