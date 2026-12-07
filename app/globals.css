@@ -1007,3 +1007,549 @@ body {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ------------------------------------------------------------ mobile foundations */
+
+/*
+ * Phones do not have hover, they have tap flashes, 300ms zoom delays, notches and
+ * keyboards that zoom the whole page when an input is under 16px. All four are
+ * handled here rather than patched per component.
+ */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  /* the grey/blue rectangle iOS and Chrome paint over anything you touch */
+  -webkit-tap-highlight-color: transparent;
+  /* stop Chrome's pull-to-refresh from reloading a trip mid-demo */
+  overscroll-behavior-y: contain;
+}
+
+a,
+button,
+label,
+input,
+select,
+textarea,
+[role="button"],
+.chip,
+.tab {
+  -webkit-tap-highlight-color: transparent;
+}
+
+a,
+button,
+[role="button"],
+.chip,
+.tab,
+.mode-btn,
+.input,
+.select,
+.textarea {
+  touch-action: manipulation; /* kills the double-tap-to-zoom wait */
+}
+
+button,
+.btn,
+.chip,
+.tab,
+.mode-btn {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+select,
+textarea {
+  -webkit-user-select: auto;
+  user-select: auto;
+}
+
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+.app {
+  padding-bottom: calc(92px + var(--safe-bottom));
+}
+
+.wrap {
+  padding-left: max(16px, var(--safe-left));
+  padding-right: max(16px, var(--safe-right));
+}
+
+.tabs {
+  padding-top: calc(6px + var(--safe-top));
+}
+
+.sheet {
+  max-height: min(92dvh, 92vh);
+  padding-bottom: calc(24px + var(--safe-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.toast {
+  bottom: calc(88px + var(--safe-bottom));
+}
+
+/* A phone-sized tap target is 44px. Anything smaller is a miss. */
+@media (max-width: 640px) {
+  .btn {
+    min-height: 44px;
+    padding: 12px 18px;
+  }
+
+  .btn-sm {
+    min-height: 40px;
+    padding: 9px 14px;
+  }
+
+  .btn-icon {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .chip {
+    min-height: 42px;
+    padding: 10px 14px;
+  }
+
+  .mode-btn {
+    min-height: 42px;
+  }
+
+  .theme-toggle {
+    min-height: 42px;
+    min-width: 42px;
+  }
+
+  .tab {
+    min-height: 46px;
+  }
+
+  /* under 16px, iOS zooms the entire page when the field gets focus */
+  .input,
+  .select,
+  .textarea,
+  .code-pill {
+    font-size: 16px;
+  }
+
+  .input-money {
+    font-size: 30px;
+  }
+}
+
+/* On a touch screen a hover style sticks until you tap elsewhere. */
+@media (hover: none) {
+  .card-hover:hover,
+  .item-hover:hover,
+  .btn:hover {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ aurora + reveal */
+
+.aurora {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.aurora span {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  filter: blur(64px);
+  opacity: 0.55;
+  will-change: transform;
+}
+
+.aurora span:nth-child(1) {
+  width: 62vmax;
+  height: 62vmax;
+  left: -22vmax;
+  top: -30vmax;
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 55%, transparent), transparent 68%);
+  animation: drift 26s ease-in-out infinite alternate;
+}
+
+.aurora span:nth-child(2) {
+  width: 46vmax;
+  height: 46vmax;
+  right: -18vmax;
+  top: -10vmax;
+  background: radial-gradient(circle, rgba(110, 128, 255, 0.45), transparent 66%);
+  animation: drift 32s ease-in-out -8s infinite alternate-reverse;
+}
+
+.aurora span:nth-child(3) {
+  width: 40vmax;
+  height: 40vmax;
+  left: 30%;
+  bottom: -26vmax;
+  background: radial-gradient(circle, rgba(255, 176, 94, 0.28), transparent 66%);
+  animation: drift 38s ease-in-out -14s infinite alternate;
+}
+
+:root[data-theme="dark"] .aurora span {
+  opacity: 0.42;
+}
+
+@keyframes drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(4vmax, 3vmax, 0) scale(1.12);
+  }
+}
+
+body > :not(.aurora) {
+  position: relative;
+  z-index: 1;
+}
+
+.hero h1 {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.reveal {
+  display: block;
+  overflow: hidden;
+}
+
+.reveal > span {
+  display: block;
+  transform: translateY(110%);
+  animation: revealUp 0.95s cubic-bezier(0.19, 1, 0.22, 1) both;
+}
+
+.reveal:nth-child(1) > span {
+  animation-delay: 0.06s;
+}
+
+.reveal:nth-child(2) > span {
+  animation-delay: 0.18s;
+}
+
+@keyframes revealUp {
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* ------------------------------------------------------------ press feedback */
+
+.btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.35), transparent 62%);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+  pointer-events: none;
+}
+
+.btn:active::after {
+  opacity: 1;
+  transition: opacity 0.04s ease;
+}
+
+.btn-primary::after {
+  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.45), transparent 60%);
+}
+
+.chip:active,
+.tab:active,
+.item:active,
+.mode-btn:active {
+  transform: scale(0.97);
+}
+
+.chip,
+.tab,
+.item,
+.mode-btn {
+  transition: transform 0.12s ease, background-color 0.2s ease, border-color 0.2s ease,
+    color 0.2s ease;
+}
+
+/* ------------------------------------------------------------ floating action */
+
+.fab {
+  position: fixed;
+  right: calc(16px + var(--safe-right));
+  bottom: calc(18px + var(--safe-bottom));
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 20px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font: inherit;
+  font-weight: 700;
+  font-size: 15px;
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, var(--accent) 60%, transparent),
+    0 2px 6px rgba(0, 0, 0, 0.18);
+  cursor: pointer;
+  animation: fabIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.fab:active {
+  transform: scale(0.95);
+}
+
+.fab span[aria-hidden] {
+  font-size: 20px;
+  line-height: 1;
+}
+
+@keyframes fabIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ donut */
+
+.donut-wrap {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.donut {
+  position: relative;
+  width: 132px;
+  height: 132px;
+  flex: 0 0 auto;
+}
+
+.donut svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.donut circle {
+  transition: stroke-dasharray 1s cubic-bezier(0.2, 0.8, 0.2, 1);
+  stroke-linecap: round;
+}
+
+.donut-centre {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+}
+
+.donut-centre b {
+  font-size: 17px;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-centre small {
+  font-size: 10.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  font-weight: 650;
+}
+
+.legend {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  flex: 1;
+  min-width: 150px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legend-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  flex: 0 0 auto;
+}
+
+.legend-row b {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ highlight + confetti */
+
+@keyframes rowPulse {
+  0% {
+    background: color-mix(in srgb, var(--accent) 22%, var(--surface));
+    transform: translateY(-2px);
+  }
+  100% {
+    background: var(--surface);
+    transform: none;
+  }
+}
+
+.item.pulse {
+  animation: rowPulse 1.5s ease both;
+}
+
+.confetti {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 70;
+  overflow: hidden;
+}
+
+.confetti i {
+  position: absolute;
+  top: -12px;
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  opacity: 0;
+  animation: fall 2.4s cubic-bezier(0.3, 0.7, 0.4, 1) forwards;
+  animation-delay: var(--delay, 0s);
+  left: var(--x, 50%);
+  background: var(--colour, var(--accent));
+}
+
+@keyframes fall {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) rotate(0deg);
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(var(--drift, 0px), 105vh, 0) rotate(var(--spin, 540deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aurora span,
+  .reveal > span,
+  .fab,
+  .confetti i {
+    animation: none !important;
+  }
+  .reveal > span {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------ charts + panels */
+
+:root {
+  --chart-1: #0e6b52;
+  --chart-2: #c9a227;
+  --chart-3: #6f63e0;
+  --chart-4: #d9692f;
+  --chart-5: #2f8fd0;
+  --chart-6: #8a9a94;
+}
+
+:root[data-theme="dark"] {
+  --chart-1: #45d3a0;
+  --chart-2: #e3c04a;
+  --chart-3: #9b8cff;
+  --chart-4: #f08a54;
+  --chart-5: #5cb4f0;
+  --chart-6: #8fa39b;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.tab-panel {
+  /* no forwards fill: a finished transform animation can keep its containing block */
+  animation: panelIn 0.34s cubic-bezier(0.22, 0.8, 0.24, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tab-panel {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ focus + selection */
+
+/* Tapping is not navigating by keyboard: no blue ring should survive a tap. */
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible),
+input:focus:not(:focus-visible),
+select:focus:not(:focus-visible),
+textarea:focus:not(:focus-visible),
+[role="button"]:focus:not(:focus-visible) {
+  outline: none;
+}
+
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 28%, transparent);
+  color: var(--ink);
+}
+
+/* Native date/time pickers inherit the theme instead of flashing a white sheet. */
+input[type="date"],
+input[type="datetime-local"],
+input[type="time"],
+select {
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] input[type="date"],
+:root[data-theme="dark"] input[type="datetime-local"],
+:root[data-theme="dark"] input[type="time"],
+:root[data-theme="dark"] select {
+  color-scheme: dark;
+}

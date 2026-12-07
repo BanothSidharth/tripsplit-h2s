@@ -86,9 +86,12 @@ export default function Landing() {
           <ThemeToggle />
         </div>
         <h1>
-          Multi-stop trips.
-          <br />
-          <span className="title-accent">Honest money.</span>
+          <span className="reveal">
+            <span>Multi-stop trips.</span>
+          </span>
+          <span className="reveal">
+            <span className="title-accent">Honest money.</span>
+          </span>
         </h1>
         <p className="muted" style={{ maxWidth: 560 }}>
           Plan the route stop by stop, let people join and leave halfway, and close the trip with a

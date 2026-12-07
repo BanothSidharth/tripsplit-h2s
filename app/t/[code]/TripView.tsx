@@ -233,10 +233,12 @@ export default function TripView({ code }: { code: string }) {
       </nav>
 
       <main className="wrap" style={{ paddingTop: 0 }}>
-        {tab === "route" ? <RouteTab data={data} mutate={mutate} onToast={setToast} /> : null}
-        {tab === "expenses" ? <ExpensesTab data={data} mutate={mutate} onToast={setToast} /> : null}
-        {tab === "balances" ? <BalancesTab data={data} mutate={mutate} onToast={setToast} /> : null}
-        {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
+        <div className="tab-panel" key={tab}>
+          {tab === "route" ? <RouteTab data={data} mutate={mutate} onToast={setToast} /> : null}
+          {tab === "expenses" ? <ExpensesTab data={data} mutate={mutate} onToast={setToast} /> : null}
+          {tab === "balances" ? <BalancesTab data={data} mutate={mutate} onToast={setToast} /> : null}
+          {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
+        </div>
       </main>
 
       <Toast message={toast} onDone={() => setToast(null)} />

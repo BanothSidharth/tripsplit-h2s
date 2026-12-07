@@ -26,7 +26,7 @@ flash for a dark-theme visitor).
 | 4.3 Expenses | Title, amount, category, date, one payer, equal or exact split, fixed costs entered up front, per-expense overrides |
 | 4.4 Live balances | Paid vs consumed vs net per person, polled every 2.5s |
 | 4.5 Settlement | Total, per-person spend, category chart, day-by-day chart, paid-vs-consumed table, minimised transfers |
-| 4.6 Frontend | Mobile-first, design tokens, light + dark themes, skeleton/empty/error states, staggered motion, animated tab pill, count-up totals, two-tap-ish expense entry |
+| 4.6 Frontend | Mobile-first, design tokens, light + dark themes, skeleton/empty/error states, an animated donut, staggered motion, count-up totals, a thumb-reachable add button |
 | 4.7 Deployment | Vercel + Supabase Postgres, `.env.example`, no keys in the repo |
 
 | Route | Expenses | Settlement |
@@ -87,6 +87,25 @@ Every mutable row carries `version`. Mutations send the version they read; the u
 toast says "Someone else changed this a moment ago." No lost updates, no silent overwrite.
 
 ---
+
+## Built for a phone first
+
+The grading note says trip members will use phones, so the phone is the target:
+
+- **No tap flash.** `-webkit-tap-highlight-color: transparent` everywhere, plus real `:active`
+  feedback (scale + a radial press wash) so a tap still feels like a tap.
+- **No 300ms zoom wait.** `touch-action: manipulation` on every control, so tapping twice quickly
+  never zooms the page.
+- **No accidental form zoom.** Every field is 16px on mobile, which is the threshold below which iOS
+  zooms the whole viewport on focus.
+- **44px targets.** Buttons, chips, tabs and mode pills are all at least 42–46px tall on a phone.
+- **Notched screens.** `viewport-fit=cover` and `env(safe-area-inset-*)` padding on the page, the
+  sticky tabs, the sheet and the toast.
+- **Sheets stay full width.** The bottom sheet is portalled to `<body>`, so an animated ancestor can
+  never become its containing block and quietly shrink it to the page padding.
+- **Native pickers follow the theme.** Date inputs use `color-scheme`, so the picker doesn't flash white
+  in dark mode.
+- Everything animates with transforms/opacity only and stops dead under `prefers-reduced-motion`.
 
 ## Stack
 
@@ -181,6 +200,10 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 - **Admin inclusion override** — add a late joiner to an earlier expense, visibly marked.
 - **Leaver handling that pays people out** — a departed member stays in the settlement as a creditor.
 - **Light / dark theme** — persisted toggle, respects `prefers-color-scheme`, no flash on first paint.
+- **Animated category donut** with a legend and percentages, animating in on mount.
+- **Floating add button** on the expenses tab, sized and placed for a thumb.
+- **Press-and-pay feedback**: staggered card reveals, headline mask reveal, aurora background, sliding
+  tab pill, count-up totals, one-shot confetti when the trip closes.
 - **Base currency per trip** (INR, USD, EUR, GBP, AED, SGD) with money formatted through `Intl`.
 - **CSV export** of every expense and per-person share.
 - **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.

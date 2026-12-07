@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { formatPaise } from "@/lib/money";
 
 export function Money({
@@ -109,6 +110,9 @@ export function Sheet({
   onClose: () => void;
   children: React.ReactNode;
 }) {
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
@@ -122,8 +126,10 @@ export function Sheet({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
-  return (
+  if (!open || !mounted) return null;
+  // Portalled to <body>: an animated ancestor must never become the containing block
+  // for a fixed sheet, or it silently loses the phone's full width.
+  return createPortal(
     <div className="sheet-backdrop" onClick={onClose} role="presentation">
       <div
         className="sheet"
@@ -140,6 +146,53 @@ export function Sheet({
         </div>
         {children}
       </div>
+    </div>,
+    document.body,
+  );
+}
+
+const CONFETTI_COLOURS = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
+
+/** Fires once when a trip closes. Pure CSS pieces, no canvas, no dependency. */
+export function Confetti({ show, onDone }: { show: boolean; onDone: () => void }) {
+  const pieces = useMemo(() => {
+    if (!show) return [];
+    return Array.from({ length: 26 }, (_, index) => ({
+      left: `${4 + Math.random() * 92}%`,
+      delay: `${Math.random() * 0.5}s`,
+      drift: `${(Math.random() - 0.5) * 150}px`,
+      spin: `${180 + Math.random() * 720}deg`,
+      colour: CONFETTI_COLOURS[index % CONFETTI_COLOURS.length],
+      height: `${10 + Math.random() * 10}px`,
+      width: `${6 + Math.random() * 5}px`,
+    }));
+  }, [show]);
+
+  useEffect(() => {
+    if (!show) return;
+    const timer = setTimeout(onDone, 2600);
+    return () => clearTimeout(timer);
+  }, [show, onDone]);
+
+  if (!show) return null;
+  return (
+    <div className="confetti" aria-hidden>
+      {pieces.map((piece, index) => (
+        <i
+          key={index}
+          style={
+            {
+              left: piece.left,
+              width: piece.width,
+              height: piece.height,
+              "--delay": piece.delay,
+              "--drift": piece.drift,
+              "--spin": piece.spin,
+              "--colour": piece.colour,
+            } as React.CSSProperties
+          }
+        />
+      ))}
     </div>
   );
 }

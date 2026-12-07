@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
-import { CATEGORIES, type Category } from "@/lib/types";
+import { useEffect, useState } from "react";
+import { CATEGORIES } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
-import { CountUp, Money } from "./ui";
+import { Confetti, CountUp, Money } from "./ui";
 import type { TabProps } from "./types";
 
 function Bars({
@@ -36,17 +36,75 @@ function Bars({
   );
 }
 
+function Donut({
+  items,
+  total,
+  currency,
+}: {
+  items: { label: string; paise: number; colour: string }[];
+  total: number;
+  currency: string;
+}) {
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), 120);
+    return () => clearTimeout(timer);
+  }, []);
+
+  const radius = 52;
+  const stroke = 16;
+  const circumference = 2 * Math.PI * radius;
+  let cursor = 0;
+
+  return (
+    <div className="donut-wrap">
+      <div className="donut">
+        <svg viewBox="0 0 132 132" role="img" aria-label="Spending by category">
+          <circle cx="66" cy="66" r={radius} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
+          {items.map((item) => {
+            const length = total > 0 ? (item.paise / total) * circumference : 0;
+            const offset = cursor;
+            cursor += length;
+            return (
+              <circle
+                key={item.label}
+                cx="66"
+                cy="66"
+                r={radius}
+                fill="none"
+                stroke={item.colour}
+                strokeWidth={stroke}
+                strokeDasharray={ready ? `${Math.max(length - 2.5, 0)} ${circumference}` : `0 ${circumference}`}
+                strokeDashoffset={-offset}
+              />
+            );
+          })}
+        </svg>
+        <div className="donut-centre">
+          <b>{formatPaise(total, currency)}</b>
+          <small>total</small>
+        </div>
+      </div>
+      <div className="legend">
+        {items.map((item) => (
+          <div className="legend-row" key={item.label}>
+            <span className="legend-dot" style={{ background: item.colour }} aria-hidden />
+            <span>{item.label}</span>
+            <b>{Math.round((item.paise / Math.max(total, 1)) * 100)}%</b>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function SettleTab({ data, mutate, onToast }: TabProps) {
   const [busy, setBusy] = useState(false);
+  const [celebrate, setCelebrate] = useState(false);
   const ledger = data.ledger;
   const currency = data.trip.currency;
   const closed = data.trip.status === "closed";
   const isAdmin = data.me?.role === "admin" || data.me?.id === data.trip.adminMemberId;
-
-  const categoryItems = ledger.categoryTotals.map((row) => {
-    const meta = CATEGORIES.find((item) => item.id === (row.category as Category));
-    return { label: `${meta?.icon ?? ""} ${meta?.label ?? row.category}`, paise: row.paise };
-  });
 
   const dayItems = ledger.dayTotals.map((row) => ({
     label: row.day.slice(5),
@@ -102,7 +160,10 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                   body: { status: closed ? "open" : "closed", version: data.trip.version },
                 });
                 setBusy(false);
-                if (ok) onToast(closed ? "Trip reopened for edits" : "Trip closed — the snapshot below is final");
+                if (ok) {
+                  onToast(closed ? "Trip reopened for edits" : "Trip closed — the snapshot below is final");
+                  if (!closed) setCelebrate(true);
+                }
               }}
             >
               {busy ? "Saving…" : closed ? "Reopen trip" : "Close the trip"}
@@ -164,13 +225,29 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
 
       <div className="card">
         <h2 style={{ marginBottom: 12 }}>By category</h2>
-        {categoryItems.length ? <Bars items={categoryItems} currency={currency} /> : <p className="muted small">No expenses yet.</p>}
+        {ledger.categoryTotals.length ? (
+          <Donut
+            total={ledger.totalPaise}
+            currency={currency}
+            items={ledger.categoryTotals.map((row, index) => ({
+              label: `${CATEGORIES.find((item) => item.id === row.category)?.icon ?? ""} ${
+                CATEGORIES.find((item) => item.id === row.category)?.label ?? row.category
+              }`,
+              paise: row.paise,
+              colour: `var(--chart-${(index % 6) + 1})`,
+            }))}
+          />
+        ) : (
+          <p className="muted small">No expenses yet.</p>
+        )}
       </div>
 
       <div className="card">
         <h2 style={{ marginBottom: 12 }}>Day by day</h2>
         {dayItems.length ? <Bars items={dayItems} alt currency={currency} /> : <p className="muted small">No expenses yet.</p>}
       </div>
+
+      <Confetti show={celebrate} onDone={() => setCelebrate(false)} />
 
       <div className="card">
         <div className="row-between" style={{ marginBottom: 8 }}>

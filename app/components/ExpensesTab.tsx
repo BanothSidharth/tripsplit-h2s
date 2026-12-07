@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, type Category, type ExpenseWithLinks, type Member, type SplitMode } from "@/lib/types";
 import { activeOn, splitEqual } from "@/lib/ledger";
 import { formatPaise, parsePaise } from "@/lib/money";
@@ -10,7 +10,25 @@ import type { TabProps } from "./types";
 export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
   const [adding, setAdding] = useState(false);
   const [editing, setEditing] = useState<ExpenseWithLinks | null>(null);
+  const [pulseId, setPulseId] = useState<string | null>(null);
+  const seen = useRef<Set<string> | null>(null);
   const closed = data.trip.status === "closed";
+
+  // A new expense (added here or by someone else, seen on the next poll) flashes once.
+  useEffect(() => {
+    const ids = new Set(data.expenses.map((expense) => expense.id));
+    if (seen.current) {
+      const added = [...ids].find((id) => !seen.current!.has(id));
+      seen.current = ids;
+      if (added) {
+        setPulseId(added);
+        const timer = setTimeout(() => setPulseId(null), 1600);
+        return () => clearTimeout(timer);
+      }
+      return;
+    }
+    seen.current = ids;
+  }, [data.expenses]);
   const currency = data.trip.currency;
   const rows = [...data.ledger.expenses].sort((a, b) => (a.occurredOn < b.occurredOn ? 1 : -1));
 
@@ -49,7 +67,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
               <button
                 key={row.id}
                 type="button"
-                className="item item-hover"
+                className={`item item-hover ${pulseId === row.id ? "pulse" : ""}`}
                 style={{ textAlign: "left", cursor: closed ? "default" : "pointer", width: "100%" }}
                 onClick={() => !closed && setEditing(data.expenses.find((expense) => expense.id === row.id) ?? null)}
               >
@@ -73,6 +91,13 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
           })}
         </div>
       )}
+
+      {!closed ? (
+        <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="Add an expense">
+          <span aria-hidden>＋</span>
+          Add expense
+        </button>
+      ) : null}
 
       {adding ? (
         <ExpenseSheet
