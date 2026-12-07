@@ -65,7 +65,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 
 | # | Requirement | Where | Proof |
 | --- | --- | --- | --- |
-| 1 | Live on a public URL with GitHub linked | Vercel + `https://github.com/banothsidhu/tripsplit-h2s` | **you** |
+| 1 | Live on a public URL with GitHub linked | Vercel + `https://github.com/BanothSidharth/tripsplit-h2s` | **you** |
 
 ## 5 Edge cases
 
@@ -97,7 +97,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 | Deliverable | Status |
 | --- | --- |
 | Deployed URL | **you** — Vercel + Supabase, see README |
-| GitHub repo with source + README | https://github.com/banothsidhu/tripsplit-h2s |
+| GitHub repo with source + README | https://github.com/BanothSidharth/tripsplit-h2s |
 | README covers overview, features, stack, setup, env, late-joiner + settlement logic, extras, screenshots | done |
 | `.env.example` | done |
 | 2-minute demo video | optional, **you** |
