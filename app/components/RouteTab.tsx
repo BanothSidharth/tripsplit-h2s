@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { MODES, type Mode, type Stop } from "@/lib/types";
 import { Field, Sheet } from "./ui";
 import type { TabProps } from "./types";
@@ -40,6 +40,15 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
   const closed = data.trip.status === "closed";
   const stops = data.stops;
 
+  // How far through the trip the group is, drawn as a gradient fill on the rail.
+  const progress = useMemo(() => {
+    const start = Date.parse(`${data.trip.startDay}T00:00:00Z`);
+    const end = Date.parse(`${data.trip.endDay}T23:59:59Z`);
+    const now = Date.parse(`${data.serverToday}T12:00:00Z`);
+    if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return 0;
+    return Math.min(100, Math.max(0, ((now - start) / (end - start)) * 100));
+  }, [data.trip.startDay, data.trip.endDay, data.serverToday]);
+
   async function move(index: number, delta: number) {
     const next = [...stops];
     const target = index + delta;
@@ -66,11 +75,13 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
   return (
     <div className="stack">
       <div className="card rise">
-        <div className="row-between" style={{ marginBottom: 14 }}>
+        <div className="row-between" style={{ marginBottom: 16 }}>
           <div>
-            <h2>The route</h2>
+            <p className="eyebrow">Itinerary</p>
+            <h2 style={{ marginTop: 6 }}>The route</h2>
             <p className="tiny muted">
-              {stops.length} stops · {stops.filter((stop) => stop.modeToNext).length} journeys
+              {stops.length} stops · {stops.filter((stop) => stop.modeToNext).length} journeys · {Math.round(progress)}%
+              elapsed
             </p>
           </div>
           {!closed ? (
@@ -84,6 +95,11 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
           <p className="muted small">No stops yet. Add the first one.</p>
         ) : (
           <div className="route-line stagger">
+            <span
+              className="rail-fill"
+              aria-hidden
+              style={{ height: `calc((100% - 50px) * ${(progress / 100).toFixed(3)})` }}
+            />
             {stops.map((stop, index) => {
               const last = index === stops.length - 1;
               const mode = MODES.find((option) => option.id === modeOf(stop));

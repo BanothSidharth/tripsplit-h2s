@@ -3,14 +3,23 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
+import { formatPaise } from "@/lib/money";
 import { Field } from "./components/ui";
 import ThemeToggle from "./components/ThemeToggle";
+import Tilt from "./components/Tilt";
 
 function isoDay(offset: number): string {
   const now = new Date();
   now.setDate(now.getDate() + offset);
   return now.toISOString().slice(0, 10);
 }
+
+const PREVIEW_PEOPLE = [
+  { name: "Aman", initials: "A", paise: 1_510_832, tone: "" },
+  { name: "Riya", initials: "R", paise: 140_834, tone: "alt-1" },
+  { name: "Karan", initials: "K", paise: 50_834, tone: "alt-2" },
+  { name: "Neha", initials: "N", paise: -1_702_500, tone: "alt-4" },
+];
 
 export default function Landing() {
   const router = useRouter();
@@ -80,51 +89,114 @@ export default function Landing() {
 
   return (
     <main className="wrap wrap-wide">
-      <header className="hero rise">
-        <div className="hero-top">
-          <p className="hero-eyebrow">TripSplit</p>
+      <div className="row-between" style={{ marginBottom: 20 }}>
+        <span className="wordmark">
+          Trip<em>Split</em>
+        </span>
+        <div className="row" style={{ gap: 8 }}>
           <ThemeToggle />
         </div>
-        <h1>
-          <span className="reveal">
-            <span>Multi-stop trips.</span>
-          </span>
-          <span className="reveal">
-            <span className="title-accent">Honest money.</span>
-          </span>
-        </h1>
-        <p className="muted" style={{ maxWidth: 560 }}>
-          Plan the route stop by stop, let people join and leave halfway, and close the trip with a
-          settlement that balances to the paisa. No spreadsheets, no group-chat archaeology.
-        </p>
-        <div className="stat-row">
-          <div className="stat">
-            <b>₹0.00</b>
-            <span>lost to rounding</span>
+      </div>
+
+      <section className="hero">
+        <div className="hero-copy rise">
+          <p className="hero-eyebrow">Group trips, honestly settled</p>
+          <h1>
+            <span className="reveal">
+              <span>Multi-stop trips.</span>
+            </span>
+            <span className="reveal">
+              <span className="title-accent">Honest money.</span>
+            </span>
+          </h1>
+          <p className="hero-sub">
+            Route the whole journey stop by stop, let people join and leave halfway, and close the trip
+            with a settlement that balances to the paisa. No spreadsheets, no group-chat archaeology.
+          </p>
+          <div className="hero-actions">
+            <a className="btn btn-primary" href="#start">
+              Start a trip
+            </a>
+            <a className="btn" href="#join">
+              Join with a code
+            </a>
           </div>
-          <div className="stat">
-            <b>≤ n − 1</b>
-            <span>transfers to settle</span>
-          </div>
-          <div className="stat">
-            <b>1 name</b>
-            <span>to join, no signup</span>
+          <div className="stat-row">
+            <div className="stat">
+              <b>₹0.00</b>
+              <span>lost to rounding</span>
+            </div>
+            <div className="stat">
+              <b>n − 1</b>
+              <span>transfers, max</span>
+            </div>
+            <div className="stat">
+              <b>1 name</b>
+              <span>to join, no signup</span>
+            </div>
           </div>
         </div>
-      </header>
+
+        <div className="hero-visual">
+          <Tilt strength={3} className="tilt-sm">
+            <div className="preview-card">
+              <div className="preview-top">
+                <div>
+                  <p className="eyebrow" style={{ fontSize: 9.5 }}>
+                    Trip closed
+                  </p>
+                  <p style={{ fontFamily: "var(--font-display)", fontSize: 21, letterSpacing: "-0.03em" }}>
+                    Rajasthan Trip
+                  </p>
+                  <p className="preview-route">Delhi → Jaipur → Ajmer → Pushkar → Udaipur</p>
+                </div>
+                <span className="avatar alt-3" aria-hidden>
+                  4
+                </span>
+              </div>
+
+              <div className="preview-people">
+                {PREVIEW_PEOPLE.map((person) => (
+                  <div className="preview-person" key={person.name}>
+                    <span className={`avatar ${person.tone}`} aria-hidden>
+                      {person.initials}
+                    </span>
+                    <span style={{ fontWeight: 700 }}>{person.name}</span>
+                    <b className={person.paise >= 0 ? "pos" : "neg"}>
+                      {person.paise >= 0 ? "+" : "−"}
+                      {formatPaise(Math.abs(person.paise))}
+                    </b>
+                  </div>
+                ))}
+              </div>
+
+              <div className="divider" style={{ margin: "14px 0 12px" }} />
+              <div className="row-between">
+                <span className="tiny muted">Settles in 3 transfers</span>
+                <span className="badge badge-accent">₹0 drift</span>
+              </div>
+            </div>
+          </Tilt>
+        </div>
+      </section>
 
       {error ? (
-        <div className="card" style={{ borderColor: "#e6c4b1", background: "var(--warn-soft)" }}>
-          <p className="small" style={{ color: "var(--warn)", fontWeight: 600 }}>
+        <div
+          className="card"
+          role="alert"
+          style={{ marginTop: 18, borderColor: "color-mix(in srgb, var(--warn) 45%, transparent)" }}
+        >
+          <p className="small" style={{ color: "var(--warn)", fontWeight: 700 }}>
             {error}
           </p>
         </div>
       ) : null}
 
-      <div className="grid-2 stagger">
-        <section className="card">
-          <h2 style={{ marginBottom: 4 }}>Start a trip</h2>
-          <p className="small muted" style={{ marginBottom: 14 }}>
+      <div className="grid-2 stagger" style={{ marginTop: 30 }}>
+        <section className="card" id="start" style={{ scrollMarginTop: 20 }}>
+          <p className="eyebrow">New trip</p>
+          <h2 style={{ margin: "8px 0 4px" }}>Start a trip</h2>
+          <p className="small muted" style={{ marginBottom: 18 }}>
             You become the admin. Everything after this is one link.
           </p>
           <form className="stack" onSubmit={createTrip}>
@@ -192,7 +264,7 @@ export default function Landing() {
                   required
                 />
               </Field>
-              <div style={{ maxWidth: 128 }}>
+              <div style={{ maxWidth: 132 }}>
                 <Field label="Currency" htmlFor="currency">
                   <select
                     id="currency"
@@ -209,7 +281,7 @@ export default function Landing() {
                 </Field>
               </div>
             </div>
-            <button className="btn btn-primary" type="submit" disabled={busy !== null}>
+            <button className="btn btn-primary btn-block" type="submit" disabled={busy !== null}>
               {busy === "create" ? "Creating…" : "Create trip"}
             </button>
           </form>
@@ -226,21 +298,22 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="card">
-          <h2 style={{ marginBottom: 4 }}>Join a trip</h2>
-          <p className="small muted" style={{ marginBottom: 14 }}>
+        <section className="card" id="join" style={{ scrollMarginTop: 20 }}>
+          <p className="eyebrow">Invitation</p>
+          <h2 style={{ margin: "8px 0 4px" }}>Join a trip</h2>
+          <p className="small muted" style={{ marginBottom: 18 }}>
             Got a link or a code? You are in after one name — no signup, no email.
           </p>
           <form className="stack" onSubmit={joinTrip}>
             <Field label="Join code" htmlFor="join-code" hint="Six characters, from the link you were sent.">
               <input
                 id="join-code"
-                className="input code-pill"
+                className="input"
                 value={joinCode}
                 onChange={(event) => setJoinCode(event.target.value.toUpperCase())}
                 placeholder="RAJSTN"
                 maxLength={8}
-                style={{ letterSpacing: "0.14em", fontSize: 20 }}
+                style={{ letterSpacing: "0.2em", fontWeight: 800 }}
                 required
               />
             </Field>
@@ -254,20 +327,20 @@ export default function Landing() {
                 required
               />
             </Field>
-            <button className="btn" type="submit" disabled={busy !== null}>
+            <button className="btn btn-block" type="submit" disabled={busy !== null}>
               {busy === "join" ? "Joining…" : "Join trip"}
             </button>
           </form>
-          <div className="divider" style={{ margin: "16px 0" }} />
+          <div className="divider" style={{ margin: "18px 0" }} />
           <p className="tiny muted">
-            Joining records today&apos;s date. You will only be charged for expenses from today onwards —
-            the admin can still add you to something earlier.
+            Joining records today&apos;s date. You are only charged for expenses from today onwards — the admin
+            can still add you to something earlier.
           </p>
         </section>
       </div>
 
       <p className="footer-note">
-        Everything is calculated in integer paise by deterministic code, then shown as rupees.
+        Every rupee is integer paise, computed by deterministic code, then dressed up as currency.
       </p>
     </main>
   );

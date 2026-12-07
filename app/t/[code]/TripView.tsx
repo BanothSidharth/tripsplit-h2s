@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ClientError } from "@/lib/client";
 import type { ViewerSnapshot } from "@/lib/types";
@@ -10,6 +10,7 @@ import RouteTab from "@/app/components/RouteTab";
 import ExpensesTab from "@/app/components/ExpensesTab";
 import BalancesTab from "@/app/components/BalancesTab";
 import SettleTab from "@/app/components/SettleTab";
+import { formatPaise } from "@/lib/money";
 
 type Tab = "route" | "expenses" | "balances" | "settle";
 
@@ -20,6 +21,15 @@ const TAB_ORDER: [Tab, string][] = [
   ["settle", "Settle"],
 ];
 
+function initials(name: string): string {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() ?? "")
+    .join("");
+}
+
 export default function TripView({ code }: { code: string }) {
   const [data, setData] = useState<ViewerSnapshot | null>(null);
   const [missing, setMissing] = useState(false);
@@ -27,7 +37,6 @@ export default function TripView({ code }: { code: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [joinName, setJoinName] = useState("");
   const [joining, setJoining] = useState(false);
-  const visible = useRef(true);
 
   const load = useCallback(async () => {
     try {
@@ -45,8 +54,7 @@ export default function TripView({ code }: { code: string }) {
       if (!document.hidden) load();
     }, 2500);
     const onVisible = () => {
-      visible.current = !document.hidden;
-      if (visible.current) load();
+      if (!document.hidden) load();
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
@@ -91,13 +99,15 @@ export default function TripView({ code }: { code: string }) {
   if (missing) {
     return (
       <main className="wrap">
-        <div className="card" style={{ marginTop: 40 }}>
-          <h2>That trip does not exist</h2>
-          <p className="muted small" style={{ marginTop: 6 }}>
-            Check the link, or start a fresh trip from the home page.
-          </p>
-          <p style={{ marginTop: 16 }}>
-            <Link className="btn" href="/">
+        <span className="wordmark">
+          Trip<em>Split</em>
+        </span>
+        <div className="card rise" style={{ marginTop: 24 }}>
+          <p className="eyebrow">404</p>
+          <h2 style={{ margin: "8px 0 6px" }}>That trip does not exist</h2>
+          <p className="muted small">Check the link, or start a fresh trip from the home page.</p>
+          <p style={{ marginTop: 18 }}>
+            <Link className="btn btn-primary" href="/">
               Back home
             </Link>
           </p>
@@ -109,11 +119,11 @@ export default function TripView({ code }: { code: string }) {
   if (!data) {
     return (
       <main className="wrap">
-        <div className="stack" style={{ marginTop: 30 }}>
-          <div className="skeleton" style={{ width: "45%", height: 24 }} />
-          <div className="skeleton" style={{ width: "70%" }} />
-          <div className="skeleton" style={{ height: 90, borderRadius: 16 }} />
-          <div className="skeleton" style={{ height: 90, borderRadius: 16 }} />
+        <div className="stack" style={{ marginTop: 34 }}>
+          <div className="skeleton" style={{ width: "42%", height: 26 }} />
+          <div className="skeleton" style={{ width: "72%" }} />
+          <div className="skeleton" style={{ height: 104, borderRadius: 22 }} />
+          <div className="skeleton" style={{ height: 104, borderRadius: 22 }} />
         </div>
       </main>
     );
@@ -122,14 +132,43 @@ export default function TripView({ code }: { code: string }) {
   if (!data.me) {
     return (
       <main className="wrap">
-        <div className="card" style={{ marginTop: 26 }}>
-          <p className="hero-eyebrow">You are invited</p>
-          <h1 style={{ fontSize: 30, margin: "6px 0 8px" }}>{data.trip.name}</h1>
+        <div className="row-between" style={{ marginBottom: 26 }}>
+          <span className="wordmark">
+            Trip<em>Split</em>
+          </span>
+          <ThemeToggle compact />
+        </div>
+
+        <div className="card rise">
+          <p className="eyebrow">You are invited</p>
+          <h1 style={{ fontSize: 36, margin: "10px 0 8px" }}>{data.trip.name}</h1>
           <p className="muted small">
-            {data.trip.origin} → {data.trip.destination} · {data.trip.startDay} to {data.trip.endDay} ·{" "}
-            {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}
+            {data.trip.origin} → {data.trip.destination}
           </p>
-          <form className="stack" style={{ marginTop: 18 }} onSubmit={join}>
+          <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: "wrap" }}>
+            <span className="badge">{data.trip.startDay}</span>
+            <span className="badge">→</span>
+            <span className="badge">{data.trip.endDay}</span>
+          </div>
+
+          <div className="row" style={{ marginTop: 18, gap: 0 }}>
+            {data.members.slice(0, 6).map((member, index) => (
+              <span
+                key={member.id}
+                className={`avatar alt-${index % 5}`}
+                style={{ marginLeft: index === 0 ? 0 : -8, border: "2px solid var(--surface)" }}
+                title={member.name}
+                aria-hidden
+              >
+                {initials(member.name)}
+              </span>
+            ))}
+            <span className="small muted" style={{ marginLeft: 10 }}>
+              {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"} already in
+            </span>
+          </div>
+
+          <form className="stack" style={{ marginTop: 22 }} onSubmit={join}>
             <div className="field">
               <label className="label" htmlFor="join-name">
                 Your name
@@ -144,13 +183,13 @@ export default function TripView({ code }: { code: string }) {
                 autoFocus
               />
             </div>
-            <button className="btn btn-primary" type="submit" disabled={joining}>
+            <button className="btn btn-primary btn-block" type="submit" disabled={joining}>
               {joining ? "Joining…" : "Join the trip"}
             </button>
           </form>
-          <p className="tiny muted" style={{ marginTop: 12 }}>
-            You join as of today. Expenses dated before today are not charged to you unless the admin adds
-            you to them.
+          <p className="tiny muted" style={{ marginTop: 14 }}>
+            You join as of today. Expenses dated before today are not charged to you unless the admin adds you
+            to them.
           </p>
         </div>
         <Toast message={toast} onDone={() => setToast(null)} />
@@ -159,52 +198,58 @@ export default function TripView({ code }: { code: string }) {
   }
 
   const closed = data.trip.status === "closed";
+  const spent = formatPaise(data.ledger.totalPaise, data.trip.currency);
 
   return (
     <div className="app">
       <header className="wrap" style={{ paddingBottom: 0 }}>
-        <div className="trip-head">
-          <div className="row-between">
-            <Link href="/" className="backlink">
-              ← TripSplit
-            </Link>
-            <div className="row" style={{ gap: 8 }}>
-              <ThemeToggle compact />
-              {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
-              <button
-                type="button"
-                className="btn btn-sm btn-ghost"
-                onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(window.location.href);
-                    setToast("Invite link copied");
-                  } catch {
-                    setToast("Copy failed — use the address bar");
-                  }
-                }}
-              >
-                Copy invite link
-              </button>
-            </div>
+        <div className="row-between">
+          <Link href="/" className="backlink">
+            ← TripSplit
+          </Link>
+          <div className="row" style={{ gap: 8 }}>
+            <ThemeToggle compact />
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={async () => {
+                try {
+                  await navigator.clipboard.writeText(window.location.href);
+                  setToast("Invite link copied");
+                } catch {
+                  setToast("Copy failed — use the address bar");
+                }
+              }}
+            >
+              Invite
+            </button>
           </div>
+        </div>
+
+        <div className="trip-head">
           <div className="trip-title">
-            <h1 style={{ fontSize: 27 }}>{data.trip.name}</h1>
+            <h1>{data.trip.name}</h1>
             <span className="code-pill">{data.trip.code}</span>
+            {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
           </div>
           <p className="trip-route">
             {data.stops.map((stop) => stop.name).join(" → ") || `${data.trip.origin} → ${data.trip.destination}`}
           </p>
-          <p className="tiny muted row" style={{ gap: 6, flexWrap: "wrap" }}>
-            <span className="live-dot" aria-hidden />
-            {closed ? (
-              <span>Snapshot · {data.trip.startDay} → {data.trip.endDay}</span>
-            ) : (
-              <span>Live · updates every 2.5s</span>
-            )}
-            <span>· {data.trip.startDay} → {data.trip.endDay}</span>
-            <span>· {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}</span>
-            <span>· {data.ledger.expenses.length} expenses</span>
-            <span>· {data.ledger.settlement.length} transfers</span>
+          <p className="tiny muted row" style={{ gap: 8, flexWrap: "wrap", marginTop: 2 }}>
+            {closed ? null : <span className="live-dot" aria-hidden />}
+            <span>{closed ? "Snapshot" : "Live"}</span>
+            <span style={{ opacity: 0.5 }}>·</span>
+            <span>
+              {data.trip.startDay} → {data.trip.endDay}
+            </span>
+            <span style={{ opacity: 0.5 }}>·</span>
+            <span>
+              {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}
+            </span>
+            <span style={{ opacity: 0.5 }}>·</span>
+            <span className="money" style={{ color: "var(--ink)" }}>
+              {spent}
+            </span>
           </p>
         </div>
       </header>

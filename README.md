@@ -13,7 +13,7 @@ flash for a dark-theme visitor).
 
 | Light | Dark |
 | --- | --- |
-| ![Landing](docs/screenshots/landing.png) | ![Landing, dark](docs/screenshots/landing-dark.png) |
+| ![Landing](docs/screenshots/landing.jpg) | ![Landing, dark](docs/screenshots/landing-dark.jpg) |
 
 ---
 
@@ -31,11 +31,11 @@ flash for a dark-theme visitor).
 
 | Route | Expenses | Settlement |
 | --- | --- | --- |
-| ![Route](docs/screenshots/route.png) | ![Expenses](docs/screenshots/expenses.png) | ![Settlement](docs/screenshots/settlement.png) |
+| ![Route](docs/screenshots/route.jpg) | ![Expenses](docs/screenshots/expenses.jpg) | ![Settlement](docs/screenshots/settlement.jpg) |
 
 | Route (dark) | Settlement (dark) |
 | --- | --- |
-| ![Route, dark](docs/screenshots/route-dark.png) | ![Settlement, dark](docs/screenshots/settlement-dark.png) |
+| ![Route, dark](docs/screenshots/route-dark.jpg) | ![Settlement, dark](docs/screenshots/settlement-dark.jpg) |
 
 ---
 
@@ -87,6 +87,26 @@ Every mutable row carries `version`. Mutations send the version they read; the u
 toast says "Someone else changed this a moment ago." No lost updates, no silent overwrite.
 
 ---
+
+## Design language
+
+The app is meant to look like a travel journal that happens to do arithmetic, not a dashboard.
+
+- **Type**: `Fraunces` (variable serif, 67 KB) for display and money, `Manrope` (variable, 24 KB)
+  for the interface. Both self-hosted in `public/fonts`, preloaded, no Google Fonts request, no
+  layout shift. Fraunces has no rupee glyph, so money stacks `Fraunces, Manrope` and lets the rupee
+  sign fall through to the sans — digits stay serif, the symbol stays clean.
+- **Colour**: a sunset gradient (ember → rose → violet) on one axis and a mint gradient for money that
+  is owed to you. Every surface is a paper warm off-white, or near-black with the same gradients
+  pushed brighter.
+- **Depth**: cards are gradient-bordered (padding-box / border-box trick), lit from the top with an
+  inset highlight, and float on a long soft shadow. On a precision pointer, the hero card tilts with
+  `perspective` and `rotateX/rotateY` written from pointer position; on touch it stays still.
+- **Texture**: an SVG turbulence grain multiplies over the whole page so the gradients never look
+  like flat CSS, plus a slow aurora drifting behind everything.
+- **Motion**: mask-revealed headline, staggered card entry, a sliding segmented tab pill, a rail that
+  fills with trip progress, count-up totals, an animating donut, a press wash on every button, one
+  confetti burst when the trip closes. All of it collapses under `prefers-reduced-motion`.
 
 ## Built for a phone first
 
@@ -208,6 +228,26 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 - **CSV export** of every expense and per-person share.
 - **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.
 - **"Fill equally"** in exact mode, so exact splits are not a typing exercise.
+
+## Checkpoints and branches
+
+- `check01` — annotated tag on the last verified pre-redesign commit (mobile hardening, dark theme,
+  35 tests, 23 live checks green). Roll back any time with `git checkout check01`.
+- `ui-v2` — the branch this redesign lives on, checked out in a separate worktree at
+  `.agents/worktrees/ui-v2` so `check01` was never disturbed.
+
+To fold the redesign into your main checkout:
+
+```bash
+git checkout main
+git merge ui-v2          # or: git checkout ui-v2
+```
+
+To throw the redesign away and be exactly where you were:
+
+```bash
+git checkout main        # main is still at check01's commit
+```
 
 ## Known limits
 

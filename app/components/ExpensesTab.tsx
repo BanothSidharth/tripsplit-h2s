@@ -37,8 +37,8 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
       <div className="card">
         <div className="row-between">
           <div>
-            <p className="tiny muted">Trip spend so far</p>
-            <p className="amount" style={{ fontSize: 28 }}>
+            <p className="eyebrow">Trip spend so far</p>
+            <p className="amount grad-text" style={{ fontSize: 38, marginTop: 6 }}>
               {formatPaise(data.ledger.totalPaise, currency)}
             </p>
             <p className="tiny muted">
@@ -71,7 +71,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
                 style={{ textAlign: "left", cursor: closed ? "default" : "pointer", width: "100%" }}
                 onClick={() => !closed && setEditing(data.expenses.find((expense) => expense.id === row.id) ?? null)}
               >
-                <span aria-hidden style={{ fontSize: 20, lineHeight: "24px" }}>
+                <span className={`tile ${row.category}`} aria-hidden>
                   {category?.icon}
                 </span>
                 <div className="grow">

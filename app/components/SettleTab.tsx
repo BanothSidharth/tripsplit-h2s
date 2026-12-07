@@ -139,8 +139,8 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       <div className="card">
         <div className="row-between" style={{ alignItems: "flex-start", gap: 12 }}>
           <div>
-            <p className="tiny muted">{closed ? "Trip closed" : "Live preview"}</p>
-            <p className="amount" style={{ fontSize: 30 }}>
+            <p className="eyebrow">{closed ? "Trip closed" : "Live preview"}</p>
+            <p className="amount grad-text" style={{ fontSize: 44, margin: "8px 0 2px", lineHeight: 1 }}>
               <CountUp paise={ledger.totalPaise} currency={currency} />
             </p>
             <p className="tiny muted">
@@ -178,17 +178,24 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Who pays whom</h2>
+        <p className="eyebrow">Settlement</p>
+        <h2 style={{ margin: "6px 0 14px" }}>Who pays whom</h2>
         {ledger.settlement.length === 0 ? (
           <p className="muted small">Nothing to settle — everyone is square.</p>
         ) : (
           <div className="list">
-            {ledger.settlement.map((transfer) => (
-              <div key={`${transfer.fromMemberId}-${transfer.toMemberId}`} className="item" style={{ alignItems: "center" }}>
-                <div className="grow">
-                  <strong>{transfer.fromName}</strong>
-                  <span className="muted"> pays </span>
-                  <strong>{transfer.toName}</strong>
+            {ledger.settlement.map((transfer, index) => (
+              <div key={`${transfer.fromMemberId}-${transfer.toMemberId}`} className="pay-card">
+                <span className={`avatar alt-${index % 5}`} aria-hidden>
+                  {transfer.fromName.slice(0, 1).toUpperCase()}
+                </span>
+                <div className="grow" style={{ minWidth: 0 }}>
+                  <p className="small" style={{ fontWeight: 700 }}>
+                    {transfer.fromName}
+                    <span className="pay-arrow"> → </span>
+                    {transfer.toName}
+                  </p>
+                  <p className="tiny muted">one transfer, settles both</p>
                 </div>
                 <Money paise={transfer.paise} className="amount" currency={currency} />
               </div>
@@ -203,28 +210,45 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <div className="card">
-        <h2 style={{ marginBottom: 4 }}>Paid vs consumed</h2>
-        <p className="tiny muted" style={{ marginBottom: 12 }}>
-          The two numbers the settlement is derived from.
+        <p className="eyebrow">The two numbers</p>
+        <h2 style={{ margin: "6px 0 4px" }}>Paid vs consumed</h2>
+        <p className="tiny muted" style={{ marginBottom: 14 }}>
+          The settlement is derived from exactly this difference.
         </p>
         <div className="list stagger">
-          {ledger.people.map((person) => (
-            <div key={person.memberId} className="row-between" style={{ gap: 10 }}>
-              <span className="small" style={{ fontWeight: 600 }}>
-                {person.name}
-              </span>
-              <span className="row money tiny" style={{ gap: 12 }}>
-                <span>paid {formatPaise(person.paidPaise, currency)}</span>
-                <span className="muted">ate {formatPaise(person.consumedPaise, currency)}</span>
-                <Money paise={person.netPaise} signed currency={currency} className={person.netPaise >= 0 ? "pos" : "neg"} />
-              </span>
-            </div>
-          ))}
+          {ledger.people.map((person) => {
+            const share = ledger.totalPaise > 0 ? Math.round((person.consumedPaise / ledger.totalPaise) * 100) : 0;
+            return (
+              <div key={person.memberId} className="col" style={{ gap: 5 }}>
+                <div className="row-between" style={{ gap: 10 }}>
+                  <span className="small" style={{ fontWeight: 700 }}>
+                    {person.name}
+                  </span>
+                  <Money
+                    paise={person.netPaise}
+                    signed
+                    currency={currency}
+                    className={`amount ${person.netPaise >= 0 ? "pos" : "neg"}`}
+                  />
+                </div>
+                <div className="bar-track" style={{ height: 6 }}>
+                  <span className="bar-fill" style={{ width: `${Math.max(share, 2)}%` }} />
+                </div>
+                <div className="row-between tiny muted">
+                  <span>paid {formatPaise(person.paidPaise, currency)}</span>
+                  <span>
+                    ate {formatPaise(person.consumedPaise, currency)} · {share}%
+                  </span>
+                </div>
+              </div>
+            );
+          })}
         </div>
       </div>
 
       <div className="card">
-        <h2 style={{ marginBottom: 12 }}>By category</h2>
+        <p className="eyebrow">Where it went</p>
+        <h2 style={{ margin: "6px 0 12px" }}>By category</h2>
         {ledger.categoryTotals.length ? (
           <Donut
             total={ledger.totalPaise}
@@ -243,7 +267,8 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Day by day</h2>
+        <p className="eyebrow">When it went</p>
+        <h2 style={{ margin: "6px 0 12px" }}>Day by day</h2>
         {dayItems.length ? <Bars items={dayItems} alt currency={currency} /> : <p className="muted small">No expenses yet.</p>}
       </div>
 
@@ -251,7 +276,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
 
       <div className="card">
         <div className="row-between" style={{ marginBottom: 8 }}>
-          <h2>Every expense</h2>
+          <h2 style={{ fontSize: 20 }}>Every expense</h2>
           <button type="button" className="btn btn-sm" onClick={exportCsv} disabled={ledger.expenses.length === 0}>
             Export CSV
           </button>

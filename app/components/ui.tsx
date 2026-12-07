@@ -74,11 +74,13 @@ export function Field({
   htmlFor?: string;
 }) {
   return (
-    <div className="field">
-      <label className="label" htmlFor={htmlFor}>
-        {label}
-      </label>
-      {children}
+    <div className="col" style={{ gap: 5 }}>
+      <div className="field">
+        <label className="label" htmlFor={htmlFor}>
+          {label}
+        </label>
+        {children}
+      </div>
       {hint ? <p className="tiny muted">{hint}</p> : null}
     </div>
   );
@@ -138,7 +140,7 @@ export function Sheet({
         aria-label={title}
         onClick={(event) => event.stopPropagation()}
       >
-        <div className="row-between" style={{ marginBottom: 14 }}>
+        <div className="sheet-head">
           <h2>{title}</h2>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
             Close

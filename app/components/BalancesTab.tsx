@@ -16,7 +16,8 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
   return (
     <div className="stack stagger">
       <div className="card">
-        <h2 style={{ marginBottom: 2 }}>Who is owed what</h2>
+        <p className="eyebrow">Live ledger</p>
+        <h2 style={{ margin: "6px 0 2px" }}>Who is owed what</h2>
         <p className="tiny muted" style={{ marginBottom: 14 }}>
           Paid minus consumed, straight from the expense list. Positive means the group owes them.
         </p>
@@ -24,10 +25,13 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
           <p className="muted small">No expenses yet, so every balance is zero.</p>
         ) : (
           <div className="list">
-            {people.map((person) => {
+            {people.map((person, index) => {
               const share = total === 0 ? 0 : Math.round((person.consumedPaise / total) * 100);
               return (
                 <div key={person.memberId} className="item item-soft item-hover" style={{ alignItems: "center" }}>
+                  <span className={`avatar alt-${index % 5}`} aria-hidden>
+                    {person.name.slice(0, 1).toUpperCase()}
+                  </span>
                   <div className="grow">
                     <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                       <strong>{person.name}</strong>
@@ -62,7 +66,8 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
       <div className="card">
         <div className="row-between" style={{ marginBottom: 12 }}>
           <div>
-            <h2>People</h2>
+            <p className="eyebrow">Membership</p>
+            <h2 style={{ marginTop: 6 }}>People</h2>
             <p className="tiny muted">Join and leave dates decide who gets charged, day by day.</p>
           </div>
           <span className="code-pill">{data.trip.code}</span>
