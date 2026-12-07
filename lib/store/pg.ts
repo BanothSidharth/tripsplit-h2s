@@ -26,6 +26,23 @@ function snakeRow(row: Row): Row {
   return out;
 }
 
+/**
+ * Postgres builds a multi-row insert from the first row's columns. When one row has a
+ * field another lacks — an admin with a PIN, a joiner without one — the missing cells
+ * arrive as `undefined` and postgres.js refuses the whole statement. Give every row the
+ * union of the keys, filling the gaps with null.
+ */
+function alignedRows(rows: Row[]): Row[] {
+  if (rows.length <= 1) return rows;
+  const columns = new Set<string>();
+  for (const row of rows) for (const key of Object.keys(row)) columns.add(key);
+  return rows.map((row) => {
+    const out: Row = {};
+    for (const column of columns) out[column] = row[column] ?? null;
+    return out;
+  });
+}
+
 let client: postgres.Sql | null = null;
 
 export function db(): postgres.Sql {
@@ -182,7 +199,7 @@ export class PgRepo implements Repo {
     await db().begin(async (tx) => {
       await tx`insert into expenses ${tx(snakeRow(expense as unknown as Row))}`;
       if (participants.length) {
-        await tx`insert into expense_participants ${tx(participants.map((p) => snakeRow(p as unknown as Row)))}`;
+        await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
       }
     });
   }
@@ -202,7 +219,7 @@ export class PgRepo implements Repo {
       if (participants) {
         await tx`delete from expense_participants where expense_id = ${id}`;
         if (participants.length) {
-          await tx`insert into expense_participants ${tx(participants.map((p) => snakeRow(p as unknown as Row)))}`;
+          await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
         }
       }
       return true;
@@ -230,13 +247,13 @@ export class PgRepo implements Repo {
   async insertSnapshot(trip: Trip, members: Member[], stops: Stop[], expenses: ExpenseWithLinks[]) {
     await db().begin(async (tx) => {
       await tx`insert into trips ${tx(snakeRow(trip as unknown as Row))}`;
-      if (members.length) await tx`insert into trip_members ${tx(members.map((m) => snakeRow(m as unknown as Row)))}`;
-      if (stops.length) await tx`insert into stops ${tx(stops.map((s) => snakeRow(s as unknown as Row)))}`;
+      if (members.length) await tx`insert into trip_members ${tx(alignedRows(members.map((m) => snakeRow(m as unknown as Row))))}`;
+      if (stops.length) await tx`insert into stops ${tx(alignedRows(stops.map((s) => snakeRow(s as unknown as Row))))}`;
       for (const expense of expenses) {
         const { participants, ...rest } = expense;
         await tx`insert into expenses ${tx(snakeRow(rest as unknown as Row))}`;
         if (participants.length) {
-          await tx`insert into expense_participants ${tx(participants.map((p) => snakeRow(p as unknown as Row)))}`;
+          await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
         }
       }
     });

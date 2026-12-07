@@ -890,7 +890,8 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
 
   await repo.insertSnapshot(trip, members, stops, expenses);
   await logActivity(repo, trip, members[0] ?? null, "trip", "started from the demo trip");
-  return { trip, member: members.find((member) => member.anonKey === sessionKey)! };
+  const mine = members.find((member) => member.anonKey === sessionKey)!;
+  return { trip, member: publicMember(mine) };
 }
 
 /**
