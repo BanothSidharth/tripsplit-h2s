@@ -1,12 +1,16 @@
 # TripSplit
 
+[![Watch the 36-second demo](docs/demo-poster.jpg)](docs/tripsplit-demo.mp4)
+
+**▶ [Watch the 36-second demo](docs/tripsplit-demo.mp4)** — multi-stop route, a late joiner, an
+expense, and the settlement. (GitHub strips `<video>` from READMEs, so the poster above opens the MP4.)
+
 Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
 balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
 
 **Live:** https://tripsplit-h2s.vercel.app
 **Repo:** https://github.com/BanothSidharth/tripsplit-h2s
 **Spec checklist:** every line of the brief mapped to code and tests — [`docs/SPEC-CHECKLIST.md`](docs/SPEC-CHECKLIST.md)
-**Demo video (36s):** [`docs/tripsplit-demo.mp4`](docs/tripsplit-demo.mp4) — multi-stop route, a joiner, an expense, and the settlement
 **Demo trip:** open the site and press **Try the demo trip →** at the bottom of the *Start a trip* card —
 it clones the problem statement's worked example into your own session so you can mutate it without
 stepping on anyone else.
