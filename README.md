@@ -77,8 +77,15 @@ Every row below is something beyond the brief that works right now at
 | 4.6 Frontend | Mobile-first, design tokens, light + dark themes, skeleton/empty/error states, an animated donut, staggered motion, count-up totals, a thumb-reachable add button |
 | 4.7 Deployment | Vercel + Supabase Postgres, `.env.example`, no keys in the repo |
 
-The video above covers the screens; every claim in this table is also checked by `npm run verify:live`
-against the deployed URL.
+| Landing | Route | Expenses |
+| --- | --- | --- |
+| ![Landing](docs/screenshots/landing.jpg) | ![Route](docs/screenshots/route.jpg) | ![Expenses](docs/screenshots/expenses.jpg) |
+
+| Settlement | Settlement, dark | Balances, dark |
+| --- | --- | --- |
+| ![Settlement](docs/screenshots/settlement.jpg) | ![Settlement, dark](docs/screenshots/settlement-dark.jpg) | ![Balances, dark](docs/screenshots/balances-dark.jpg) |
+
+Real screenshots from the deployed site at 390×844 — phone viewport, not full-page scrolls.
 
 ---
 
