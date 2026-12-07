@@ -2,8 +2,8 @@
 
 ![TripSplit — the 36-second demo, playing inline](docs/demo.webp)
 
-*That is the whole 36-second walkthrough, playing in place — no click, no download. With narration and
-score: [MP4](docs/tripsplit-demo.mp4).*
+*That is the whole 36-second walkthrough, playing in place. **[▶ Play it with sound](https://banothsidharth.github.io/tripsplit-h2s/)** —
+it opens in a real video player, not a download.*
 
 Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
 balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
