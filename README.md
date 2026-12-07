@@ -105,6 +105,8 @@ The app is meant to look like a travel journal that happens to do arithmetic, no
   inset highlight, and float on a long soft shadow. The Start / Join cards lift their contents on a
   `translateZ` plane and tilt with `perspective` + `rotateX/rotateY` from the pointer. On touch, the
   plane collapses so nothing fights the scroll.
+- **Composition**: a desktop-only "how it works" panel balances the hero against the copy, and the
+  Start / Join cards are equal height by grid stretch, so the two columns read as one object.
 - **Scroll scene**: the landing page floats a 3D backdrop — a perspective grid that slides away, two
   parallax orbs and a wireframe ring that rotates with page progress. Transform-only, rAF-throttled,
   hidden under `prefers-reduced-motion`.
@@ -225,7 +227,12 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 - **Live polling** with pause-when-hidden.
 - **Admin inclusion override** — add a late joiner to an earlier expense, visibly marked.
 - **Leaver handling that pays people out** — a departed member stays in the settlement as a creditor.
-- **Light / dark theme** — persisted toggle, respects `prefers-color-scheme`, no flash on first paint.
+- **Light / dark theme** — light by default, persisted toggle, no flash on first paint.
+- **Copy anything** — the join code (with a tick), the invite link via the native share sheet on a
+  phone, or the whole settlement as paste-ready text. Clipboard falls back to a selection copy on
+  insecure LAN previews, where `navigator.clipboard` does not exist.
+- **Trip settings** — the admin can rename the trip or move its dates, with the same version guard.
+- **Avatar stack** in the trip header so you can see who is in without opening Balances.
 - **Animated category donut** with a legend and percentages, animating in on mount.
 - **Floating add button** on the expenses tab, sized and placed for a thumb.
 - **Press-and-pay feedback**: staggered card reveals, headline mask reveal, aurora background, sliding

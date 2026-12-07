@@ -12,6 +12,7 @@ import BalancesTab from "@/app/components/BalancesTab";
 import SettleTab from "@/app/components/SettleTab";
 import { formatPaise } from "@/lib/money";
 import Icon from "@/app/components/icons";
+import { copyText, shareText } from "@/lib/clipboard";
 
 type Tab = "route" | "expenses" | "balances" | "settle";
 
@@ -216,12 +217,10 @@ export default function TripView({ code }: { code: string }) {
               type="button"
               className="btn btn-sm"
               onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(window.location.href);
-                  setToast("Invite link copied");
-                } catch {
-                  setToast("Copy failed — use the address bar");
-                }
+                const result = await shareText(data.trip.name, window.location.href);
+                setToast(
+                  result === "shared" ? "Invite shared" : result === "copied" ? "Invite link copied" : "Use the address bar to share",
+                );
               }}
             >
               <Icon name="copy" size={14} />
@@ -241,14 +240,10 @@ export default function TripView({ code }: { code: string }) {
                 aria-label="Copy join code"
                 title="Copy join code"
                 onClick={async () => {
-                  try {
-                    await navigator.clipboard.writeText(data.trip.code);
-                    setCopied(true);
-                    setToast("Join code copied");
-                    setTimeout(() => setCopied(false), 1600);
-                  } catch {
-                    setToast(`Code ${data.trip.code}`);
-                  }
+                  const ok = await copyText(data.trip.code);
+                  setCopied(ok);
+                  setToast(ok ? "Join code copied" : `Code is ${data.trip.code}`);
+                  if (ok) setTimeout(() => setCopied(false), 1800);
                 }}
               >
                 <Icon name={copied ? "check" : "copy"} size={14} />
@@ -259,6 +254,20 @@ export default function TripView({ code }: { code: string }) {
           <p className="trip-route">
             {data.stops.map((stop) => stop.name).join(" → ") || `${data.trip.origin} → ${data.trip.destination}`}
           </p>
+
+          <div className="row" style={{ gap: 10 }}>
+            <span className="avatar-stack" aria-hidden>
+              {data.members.slice(0, 5).map((member, index) => (
+                <span key={member.id} className={`avatar alt-${index % 5}`} title={member.name}>
+                  {initials(member.name)}
+                </span>
+              ))}
+            </span>
+            <span className="tiny muted">
+              {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}
+              {closed ? "" : " · live"}
+            </span>
+          </div>
           <p className="tiny muted row" style={{ gap: 8, flexWrap: "wrap", marginTop: 2 }}>
             {closed ? null : <span className="live-dot" aria-hidden />}
             <span>{closed ? "Snapshot" : "Live"}</span>

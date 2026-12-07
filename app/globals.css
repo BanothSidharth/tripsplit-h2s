@@ -2241,3 +2241,191 @@ button,
     transform: none;
   }
 }
+
+/* ============================================================ floating tab bar */
+
+.tabs {
+  top: calc(8px + var(--safe-top, 0px));
+  width: calc(100% - 24px);
+  max-width: 720px;
+  margin: 0 auto 18px;
+  padding: 6px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 74%, transparent);
+  backdrop-filter: blur(20px) saturate(1.5);
+  box-shadow: 0 20px 44px -34px rgba(22, 18, 15, 0.85), var(--inner-light);
+}
+
+.tab-pill {
+  top: 6px;
+  bottom: 6px;
+  left: 6px;
+  border-radius: 15px;
+}
+
+.tab {
+  border-radius: 15px;
+}
+
+/* ============================================================ equal 3D cards */
+
+.grid-2 {
+  align-items: stretch;
+}
+
+.grid-2 > .tilt {
+  height: 100%;
+}
+
+.card-3d {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.card-3d .demo-row {
+  margin-top: auto;
+}
+
+.card-foot {
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .grid-2 .card-3d:hover {
+    box-shadow: var(--inner-light), 0 60px 110px -56px rgba(22, 18, 15, 0.7),
+      0 8px 22px rgba(22, 18, 15, 0.08);
+  }
+}
+
+/* ============================================================ avatar stack */
+
+.avatar-stack {
+  display: inline-flex;
+  align-items: center;
+}
+
+.avatar-stack .avatar {
+  width: 26px;
+  height: 26px;
+  font-size: 10px;
+  margin-left: -8px;
+  border: 2px solid var(--surface);
+  box-shadow: 0 4px 10px -6px rgba(22, 18, 15, 0.5);
+}
+
+.avatar-stack .avatar:first-child {
+  margin-left: 0;
+}
+
+/* ============================================================ hero aside */
+
+.hero-aside {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .hero-aside {
+    display: block;
+    animation: floatAside 10s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes floatAside {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-8px);
+  }
+}
+
+.aside-card {
+  position: relative;
+  border-radius: 24px;
+  padding: 22px;
+  border: 1px solid transparent;
+  background:
+    linear-gradient(180deg, color-mix(in srgb, var(--surface) 88%, transparent), color-mix(in srgb, var(--surface) 70%, transparent))
+      padding-box,
+    linear-gradient(150deg, color-mix(in srgb, var(--ember) 45%, transparent), color-mix(in srgb, var(--violet) 40%, transparent))
+      border-box;
+  backdrop-filter: blur(14px);
+  box-shadow: var(--inner-light), 0 40px 80px -52px rgba(22, 18, 15, 0.6);
+}
+
+.steps {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+}
+
+.steps::before {
+  content: "";
+  position: absolute;
+  left: 15px;
+  top: 14px;
+  bottom: 18px;
+  width: 1.5px;
+  background: linear-gradient(to bottom, var(--ember), var(--rose), var(--violet));
+  opacity: 0.45;
+}
+
+.step {
+  position: relative;
+  display: flex;
+  gap: 13px;
+  align-items: flex-start;
+}
+
+.step-no {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-content: center;
+  width: 31px;
+  height: 31px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  font-family: var(--font-ui);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  color: #fffaf6;
+  background: var(--grad-ember);
+  box-shadow: 0 8px 16px -10px rgba(157, 23, 77, 0.9), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+.step b {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  margin-bottom: 2px;
+}
+
+.step p {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+.aside-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 18px;
+  padding-top: 14px;
+  border-top: 1px dashed color-mix(in srgb, var(--ink) 15%, transparent);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+}

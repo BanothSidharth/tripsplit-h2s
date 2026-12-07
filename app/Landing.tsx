@@ -94,7 +94,7 @@ export default function Landing() {
           </div>
         </div>
 
-        <section className="hero hero-solo">
+        <section className="hero">
           <div className="hero-copy rise">
             <p className="hero-eyebrow">Group trips, honestly settled</p>
             <h1>
@@ -120,6 +120,39 @@ export default function Landing() {
               </a>
             </div>
           </div>
+
+          <aside className="hero-aside" aria-hidden>
+            <div className="aside-card">
+              <p className="eyebrow">How it works</p>
+              <ol className="steps">
+                <li className="step">
+                  <span className="step-no">01</span>
+                  <div>
+                    <b>Plan the route</b>
+                    <p>Any number of stops, a travel mode for every leg, times and notes.</p>
+                  </div>
+                </li>
+                <li className="step">
+                  <span className="step-no">02</span>
+                  <div>
+                    <b>Everyone joins</b>
+                    <p>One link, one name. Late arrivals are only charged from their day onward.</p>
+                  </div>
+                </li>
+                <li className="step">
+                  <span className="step-no">03</span>
+                  <div>
+                    <b>Close and settle</b>
+                    <p>Paid vs consumed, a category donut, and n − 1 transfers to make it square.</p>
+                  </div>
+                </li>
+              </ol>
+              <div className="aside-foot">
+                <Icon name="spark" size={14} />
+                Integer paise, end to end — no rounding drift
+              </div>
+            </div>
+          </aside>
         </section>
 
         {error ? (
@@ -135,7 +168,7 @@ export default function Landing() {
         ) : null}
 
         <div className="grid-2 stagger" style={{ marginTop: 34 }}>
-          <Tilt strength={4}>
+          <Tilt strength={6}>
             <section className="card card-3d" id="start" style={{ scrollMarginTop: 20 }}>
               <p className="eyebrow">New trip</p>
               <h2 style={{ margin: "8px 0 4px" }}>Start a trip</h2>
@@ -258,7 +291,7 @@ export default function Landing() {
             </section>
           </Tilt>
 
-          <Tilt strength={4}>
+          <Tilt strength={6}>
             <section className="card card-3d" id="join" style={{ scrollMarginTop: 20 }}>
               <p className="eyebrow">Invitation</p>
               <h2 style={{ margin: "8px 0 4px" }}>Join a trip</h2>
@@ -298,11 +331,13 @@ export default function Landing() {
                   {busy === "join" ? "Joining…" : "Join trip"}
                 </button>
               </form>
-              <div className="divider" style={{ margin: "18px 0" }} />
-              <p className="tiny muted">
-                Joining records today&apos;s date. You are only charged for expenses from today onwards — the admin
-                can still add you to something earlier.
-              </p>
+              <div className="card-foot">
+                <div className="divider" style={{ margin: "18px 0" }} />
+                <p className="tiny muted">
+                  Joining records today&apos;s date. You are only charged for expenses from today onwards — the
+                  admin can still add you to something earlier.
+                </p>
+              </div>
             </section>
           </Tilt>
         </div>

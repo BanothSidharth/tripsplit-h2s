@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
-import { Confetti, CountUp, Money } from "./ui";
+import { Confetti, CountUp, Field, Money, Sheet } from "./ui";
 import Icon from "./icons";
+import { copyText } from "@/lib/clipboard";
 import type { TabProps } from "./types";
 
 function Bars({
@@ -99,9 +100,94 @@ function Donut({
   );
 }
 
+function TripSettings({
+  data,
+  mutate,
+  onClose,
+  onSaved,
+}: {
+  data: TabProps["data"];
+  mutate: TabProps["mutate"];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [name, setName] = useState(data.trip.name);
+  const [startDay, setStartDay] = useState(data.trip.startDay);
+  const [endDay, setEndDay] = useState(data.trip.endDay);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  return (
+    <Sheet open title="Trip settings" onClose={onClose}>
+      <form
+        className="stack"
+        onSubmit={async (event) => {
+          event.preventDefault();
+          setBusy(true);
+          setError(null);
+          const ok = await mutate("", {
+            method: "PATCH",
+            body: { name, startDay, endDay, version: data.trip.version },
+          });
+          setBusy(false);
+          if (ok) onSaved();
+          else setError("Could not save. Someone may have changed the trip a moment ago.");
+        }}
+      >
+        <Field label="Trip name" htmlFor="settings-name">
+          <input
+            id="settings-name"
+            className="input"
+            value={name}
+            onChange={(event) => setName(event.target.value)}
+            required
+          />
+        </Field>
+        <div className="row" style={{ gap: 10 }}>
+          <Field label="Starts" htmlFor="settings-start">
+            <input
+              id="settings-start"
+              className="input"
+              type="date"
+              value={startDay}
+              onChange={(event) => setStartDay(event.target.value)}
+              required
+            />
+          </Field>
+          <Field label="Ends" htmlFor="settings-end">
+            <input
+              id="settings-end"
+              className="input"
+              type="date"
+              value={endDay}
+              min={startDay}
+              onChange={(event) => setEndDay(event.target.value)}
+              required
+            />
+          </Field>
+        </div>
+        {error ? (
+          <p className="small" style={{ color: "var(--warn)" }}>
+            {error}
+          </p>
+        ) : null}
+        <p className="tiny muted">
+          Changing dates does not move existing expenses; each one stays on the day it was booked.
+        </p>
+        <div className="row" style={{ justifyContent: "flex-end" }}>
+          <button type="submit" className="btn btn-primary" disabled={busy}>
+            {busy ? "Saving…" : "Save trip"}
+          </button>
+        </div>
+      </form>
+    </Sheet>
+  );
+}
+
 export default function SettleTab({ data, mutate, onToast }: TabProps) {
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
+  const [settings, setSettings] = useState(false);
   const ledger = data.ledger;
   const currency = data.trip.currency;
   const closed = data.trip.status === "closed";
@@ -111,6 +197,21 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
     label: row.day.slice(5),
     paise: row.paise,
   }));
+
+  /** Paste-ready for the group chat: the whole plan as text, not a screenshot. */
+  async function copyPlan() {
+    const lines = [
+      `${data.trip.name} — ${formatPaise(ledger.totalPaise, currency)} across ${ledger.expenses.length} expenses`,
+      "",
+      ...ledger.settlement.map(
+        (transfer) => `${transfer.fromName} → ${transfer.toName}: ${formatPaise(transfer.paise, currency)}`,
+      ),
+      "",
+      `Settles in ${ledger.settlement.length} transfer${ledger.settlement.length === 1 ? "" : "s"}.`,
+    ];
+    const ok = await copyText(lines.join("\n"));
+    onToast(ok ? "Settlement copied" : "Copy failed — select the text instead");
+  }
 
   /** A free byproduct of already having the ledger: one tap, a spreadsheet the group can keep. */
   function exportCsv() {
@@ -150,6 +251,11 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
             </p>
           </div>
           {isAdmin ? (
+            <div className="row" style={{ gap: 6, flexWrap: "wrap", justifyContent: "flex-end" }}>
+            <button type="button" className="btn btn-sm btn-ghost" onClick={() => setSettings(true)}>
+              <Icon name="calendar" size={14} />
+              Dates
+            </button>
             <button
               type="button"
               className={closed ? "btn btn-sm" : "btn btn-sm btn-primary"}
@@ -169,6 +275,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
             >
               {busy ? "Saving…" : closed ? "Reopen trip" : "Close the trip"}
             </button>
+            </div>
           ) : null}
         </div>
         {closed ? (
@@ -179,8 +286,16 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <div className="card">
-        <p className="eyebrow">Settlement</p>
-        <h2 style={{ margin: "6px 0 14px" }}>Who pays whom</h2>
+        <div className="row-between" style={{ margin: "6px 0 14px", alignItems: "flex-end" }}>
+          <div>
+            <p className="eyebrow">Settlement</p>
+            <h2 style={{ marginTop: 6 }}>Who pays whom</h2>
+          </div>
+          <button type="button" className="btn btn-sm" onClick={copyPlan} disabled={ledger.settlement.length === 0}>
+            <Icon name="copy" size={14} />
+            Copy plan
+          </button>
+        </div>
         {ledger.settlement.length === 0 ? (
           <p className="muted small">Nothing to settle — everyone is square.</p>
         ) : (
@@ -274,6 +389,19 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
       </div>
 
       <Confetti show={celebrate} onDone={() => setCelebrate(false)} />
+
+      {settings ? (
+        <TripSettings
+          key="settings"
+          data={data}
+          mutate={mutate}
+          onClose={() => setSettings(false)}
+          onSaved={() => {
+            setSettings(false);
+            onToast("Trip updated");
+          }}
+        />
+      ) : null}
 
       <div className="card">
         <div className="row-between" style={{ marginBottom: 8 }}>

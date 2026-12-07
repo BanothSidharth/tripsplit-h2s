@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { Member } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
 import { Money } from "./ui";
+import { copyText } from "@/lib/clipboard";
 import type { TabProps } from "./types";
 
 export default function BalancesTab({ data, mutate, onToast }: TabProps) {
@@ -92,12 +93,8 @@ export default function BalancesTab({ data, mutate, onToast }: TabProps) {
           type="button"
           className="btn btn-sm"
           onClick={async () => {
-            try {
-              await navigator.clipboard.writeText(`${window.location.origin}/t/${data.trip.code}`);
-              onToast("Invite link copied");
-            } catch {
-              onToast(`Share code ${data.trip.code}`);
-            }
+            const ok = await copyText(`${window.location.origin}/t/${data.trip.code}`);
+            onToast(ok ? "Invite link copied" : `Share code ${data.trip.code}`);
           }}
         >
           Copy invite link
