@@ -25,6 +25,50 @@ no flash, because the theme is set by an inline script before the body renders.
 
 ---
 
+## Extra features — all live on the deployed site
+
+Every row below is something beyond the brief that works right now at
+**https://tripsplit-h2s.vercel.app**. The third column is how to see it in under a minute.
+
+| Feature | What it does | How to see it |
+| --- | --- | --- |
+| **Demo sandbox** | Clones the brief's Rajasthan trip, isolated per browser, so nobody steps on anyone | Home → **Try the demo trip** (bottom of *Start a trip*) |
+| **Way out of the sandbox** | The demo is labelled and offers a one-tap exit | Demo trip → banner at the top → **Create a real trip** |
+| **QR to join** | Scannable code drawn in the browser — the invite link never leaves the device | Trip header → **QR** beside the join code |
+| **Join by PIN** | Same name + PIN re-attaches you instead of creating a duplicate "Aman" | Trip → join screen → name + PIN (demo PIN is **1234**) |
+| **Switch seats / log out** | Takes another seat with their PIN, leaving yours intact | Trip header → people icon → *Switch user* / *Log out* |
+| **Split by shares** | A third split mode: weights like 2 : 1 : 1, still adding to the paisa | **Add expense** → *Shares* → bump a weight |
+| **Pay by UPI** | Opens any UPI app with payee + amount prefilled; payer-only, so it never nags | Settle → **Pay** on a transfer that is yours (demo UPI is `example@upi`) |
+| **Trip activity** | Who joined, left, edited a stop, logged an expense, closed the trip | Trip header → clock icon |
+| **Admin member controls** | Rename anyone, set their UPI ID, set a last day, or remove them | Balances → pencil / × on a member card |
+| **Leavers paid out** | A member who left stays in the settlement as a creditor | Balances → set a **Last day** |
+| **Admin inclusion override** | Add a late joiner to a bill from before they arrived, visibly marked | Expense → edit → include them |
+| **Analytics** | Animated category donut, category bars, day-by-day bars | Settle → scroll |
+| **CSV export** | Every expense and per-person share | Settle → **Export CSV** |
+| **Trip settings** | Rename the trip or move its dates, with the same version guard | Settle → **Dates** |
+| **Copy anything** | Join code, invite link, paste-ready settlement, UPI ID | The copy buttons on each |
+| **Light / dark** | Light by default, persisted, no flash on first paint | Header → sun / moon |
+| **Installable (PWA)** | Manifest, maskable icons, service worker; `/api` is never cached | Browser → *Install app* / *Add to Home Screen* |
+| **Your trips** | Every trip this browser belongs to, newest first | Home, below the two cards |
+| **Live updates** | 2.5s polling that pauses when the tab is hidden | Open the same trip in two windows |
+| **Closed means closed** | A closed trip rejects writes server-side, not just in the UI | Settle → **Close the trip**, then try to add an expense |
+| **Per-trip currency** | INR, USD, EUR, GBP, AED, SGD through `Intl` | Create a trip → currency |
+
+### Notes on the interesting ones
+
+- **The PIN is a seat, not an account.** 4 digits, scrypt-hashed with the trip id and name as salt, and
+  a sealed AES-GCM copy so its owner can see it again in *Balances*. Five wrong attempts lock that name
+  for five minutes, because 10,000 guesses is not a secret.
+- **The QR is generated locally** with `qrcode` and rendered as inline SVG — no image service, so a guest
+  never sends the trip URL to a third party to get a picture. The test suite rasterises it and decodes it
+  back to the exact URL.
+- **The UPI intent is percent-encoded by hand.** `URLSearchParams` writes a space as `+`, and several UPI
+  apps reject the whole intent when they see one — that was a real "something went wrong" on a phone.
+- **The service worker never caches `/api`.** The shell and fonts are cached for instant repeat opens;
+  balances must always be live, so money is excluded by path.
+- **A non-member holding the code sees names, never money.** Expenses, balances and UPI IDs are redacted
+  until you actually join.
+
 ## What it does
 
 | Spec section | How it shows up in the app |
@@ -234,55 +278,6 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 7. Concurrent edit — stale version gets a 409, first write survives
 8. Stop inserted mid-route — order updates, neighbours untouched
 9. Travel mode changed — persists, and moves no money
-
-## Extra features (all working on the deployed site)
-
-- **Demo cloning** — the PDF's Rajasthan trip, seeded with the exact amounts, copied per session so
-  evaluators never collide.
-- **Live polling** with pause-when-hidden.
-- **Admin inclusion override** — add a late joiner to an earlier expense, visibly marked.
-- **Leaver handling that pays people out** — a departed member stays in the settlement as a creditor.
-- **Light / dark theme** — light by default, persisted toggle, no flash on first paint.
-- **Copy anything** — the join code (with a tick), the invite link via the native share sheet on a
-  phone, or the whole settlement as paste-ready text. Clipboard falls back to a selection copy on
-  insecure LAN previews, where `navigator.clipboard` does not exist.
-- **Trip settings** — the admin can rename the trip or move its dates, with the same version guard.
-- **Avatar stack** in the trip header so you can see who is in without opening Balances.
-- **Your trips** on the home page: every trip this browser belongs to, newest first, one tap to
-  return. Scoped to the guest session, so a stranger's browser sees nothing.
-- **Animated category donut** with a legend and percentages, animating in on mount.
-- **Floating add button** on the expenses tab, sized and placed for a thumb.
-- **Press-and-pay feedback**: staggered card reveals, headline mask reveal, aurora background, sliding
-  tab pill, count-up totals, one-shot confetti when the trip closes.
-- **Base currency per trip** (INR, USD, EUR, GBP, AED, SGD) with money formatted through `Intl`.
-- **CSV export** of every expense and per-person share.
-- **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.
-- **"Fill equally"** in exact mode, so exact splits are not a typing exercise.
-- **Split by shares** — a third mode beside equal and exact. Give each person a weight (2 : 1 : 1) and
-  the arithmetic uses the same largest-remainder rule, so a weighted split still adds up to the paisa.
-  The sheet previews each person's amount live; "All equal" resets the weights.
-- **Join with a PIN, not a duplicate** — a 4-digit PIN is hashed (scrypt) and stored with the member.
-  Entering the same name and PIN from a different browser re-attaches you to your own row instead of
-  adding a second "Aman". A wrong PIN is refused. The hash is stripped from every response.
-- **Admin member controls** — the admin can rename anyone, set or clear their UPI ID, set a last day, or
-  remove someone outright when they joined by mistake. Removal is refused once that person is on an
-  expense, because deleting them would silently change who owes what — the UI then points at "last day".
-- **Pay by UPI** — each member can save a UPI ID in *Balances*. The settlement card then grows a **UPI**
-  button that opens any UPI app with the payee and the exact amount prefilled; the sheet lets you edit
-  that amount first, so it covers a custom part-payment too. The button only appears on transfers where
-  **you** are the payer. On a laptop, where `upi://` has nothing to open, the same sheet offers the ID to
-  copy instead of pretending to work. The intent is percent-encoded by hand: `URLSearchParams` writes a
-  space as `+`, and several UPI apps reject the whole intent when they see one.
-- **QR to join** — a QR button beside the trip code opens a scannable code drawn **in the browser**
-  (no image service, so the invite link is never sent to a third party). Decoded back to the exact trip
-  URL in the test suite, and the demo trip's PIN is fixed at **1234** so anyone can leave and return.
-- **Log out, or switch seats** — the people button in the trip header shows who you are signed in as, with a
-  **Switch user** form and **Log out**. Switching with a different name and PIN moves this browser to that
-  seat and leaves yours on the trip, waiting for its PIN — no duplicate traveller, no lost history.
-- **Trip activity** — the clock button in the trip header lists who joined, left, added a stop, logged an
-  expense, or closed the trip, newest first, with a colour per kind.
-- **Installable (PWA)** — web manifest, maskable icons and a service worker. The app shell and fonts are
-  cached for instant repeat opens; `/api` is deliberately never cached, so balances are always live.
 
 ## Checkpoints and branches
 
