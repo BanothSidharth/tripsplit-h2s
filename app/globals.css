@@ -2650,3 +2650,42 @@ h3 {
     -webkit-line-clamp: 1;
   }
 }
+
+/* ============================================================ no min-content blowout
+   Grid and flex items default to min-width:auto, so a row of date inputs could force a
+   card to 444px inside a 390px screen and bleed past the right padding. */
+
+.wrap,
+.grid-2,
+.grid-2 > *,
+.card,
+.card-3d,
+.tilt,
+.row,
+.col {
+  min-width: 0;
+}
+
+.row > *,
+.col > * {
+  min-width: 0;
+}
+
+.input,
+.select,
+.textarea,
+.input-icon {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.grid-2 > .tilt,
+.card-3d {
+  max-width: 100%;
+}
+
+@media (max-width: 420px) {
+  .grid-2 .row {
+    gap: 8px;
+  }
+}
