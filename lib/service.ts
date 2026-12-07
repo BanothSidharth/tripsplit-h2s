@@ -859,6 +859,7 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
       tripId,
       anonKey: isAdmin ? sessionKey : "",
       name,
+      upiId: "example@upi",
       ...(isAdmin ? pinFields(tripId, name, demoPin) : {}),
       version: 1,
     };
@@ -869,6 +870,7 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
     id: tripId,
     code,
     adminMemberId: map.get("m_aman")!,
+    isDemo: true,
     status: "open",
     createdAt: new Date().toISOString(),
   };

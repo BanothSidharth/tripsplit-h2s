@@ -244,6 +244,19 @@ export default function TripView({ code }: { code: string }) {
 
   return (
     <div className="app">
+      {data.trip.isDemo ? (
+        <div className="demo-bar">
+          <div className="wrap demo-bar-inner">
+            <span className="demo-pill">Demo trip</span>
+            <span className="tiny demo-note">A sandbox copy — change anything you like.</span>
+            <Link href="/" className="btn btn-sm btn-primary demo-cta">
+              Create a real trip
+              <Icon name="right" size={13} />
+            </Link>
+          </div>
+        </div>
+      ) : null}
+
       <header className="wrap" style={{ paddingBottom: 0 }}>
         <div className="row-between">
           <Link href="/" className="backlink">
