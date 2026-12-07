@@ -5,6 +5,7 @@ import { CATEGORIES, type Category, type ExpenseWithLinks, type Member, type Spl
 import { activeOn, splitEqual } from "@/lib/ledger";
 import { formatPaise, parsePaise } from "@/lib/money";
 import { Empty, Field, Sheet } from "./ui";
+import Icon from "./icons";
 import type { TabProps } from "./types";
 
 export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
@@ -47,6 +48,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
           </div>
           {!closed ? (
             <button type="button" className="btn btn-primary" onClick={() => setAdding(true)}>
+              <Icon name="plus" size={15} />
               Add expense
             </button>
           ) : null}
@@ -55,7 +57,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
 
       {rows.length === 0 ? (
         <Empty
-          icon="🧾"
+          icon="ticket"
           title="No expenses yet"
           body="Add the first one: who paid, how much, and who was on the trip that day."
         />
@@ -72,7 +74,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
                 onClick={() => !closed && setEditing(data.expenses.find((expense) => expense.id === row.id) ?? null)}
               >
                 <span className={`tile ${row.category}`} aria-hidden>
-                  {category?.icon}
+                  <Icon name={category?.icon ?? "box"} size={20} />
                 </span>
                 <div className="grow">
                   <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
@@ -94,7 +96,7 @@ export default function ExpensesTab({ data, mutate, onToast }: TabProps) {
 
       {!closed ? (
         <button type="button" className="fab" onClick={() => setAdding(true)} aria-label="Add an expense">
-          <span aria-hidden>＋</span>
+          <Icon name="plus" size={19} />
           Add expense
         </button>
       ) : null}
@@ -295,7 +297,7 @@ function ExpenseSheet({
                 aria-pressed={category === item.id}
                 onClick={() => setCategory(item.id)}
               >
-                <span aria-hidden>{item.icon}</span>
+                <Icon name={item.icon} size={16} />
                 {item.label}
               </button>
             ))}

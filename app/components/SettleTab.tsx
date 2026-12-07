@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { CATEGORIES } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
 import { Confetti, CountUp, Money } from "./ui";
+import Icon from "./icons";
 import type { TabProps } from "./types";
 
 function Bars({
@@ -192,7 +193,9 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                 <div className="grow" style={{ minWidth: 0 }}>
                   <p className="small" style={{ fontWeight: 700 }}>
                     {transfer.fromName}
-                    <span className="pay-arrow"> → </span>
+                    <span className="pay-arrow">
+                      <Icon name="right" size={13} />
+                    </span>
                     {transfer.toName}
                   </p>
                   <p className="tiny muted">one transfer, settles both</p>
@@ -254,9 +257,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
             total={ledger.totalPaise}
             currency={currency}
             items={ledger.categoryTotals.map((row, index) => ({
-              label: `${CATEGORIES.find((item) => item.id === row.category)?.icon ?? ""} ${
-                CATEGORIES.find((item) => item.id === row.category)?.label ?? row.category
-              }`,
+              label: CATEGORIES.find((item) => item.id === row.category)?.label ?? row.category,
               paise: row.paise,
               colour: `var(--chart-${(index % 6) + 1})`,
             }))}
@@ -278,6 +279,7 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
         <div className="row-between" style={{ marginBottom: 8 }}>
           <h2 style={{ fontSize: 20 }}>Every expense</h2>
           <button type="button" className="btn btn-sm" onClick={exportCsv} disabled={ledger.expenses.length === 0}>
+            <Icon name="download" size={14} />
             Export CSV
           </button>
         </div>

@@ -11,6 +11,7 @@ import ExpensesTab from "@/app/components/ExpensesTab";
 import BalancesTab from "@/app/components/BalancesTab";
 import SettleTab from "@/app/components/SettleTab";
 import { formatPaise } from "@/lib/money";
+import Icon from "@/app/components/icons";
 
 type Tab = "route" | "expenses" | "balances" | "settle";
 
@@ -37,6 +38,7 @@ export default function TripView({ code }: { code: string }) {
   const [toast, setToast] = useState<string | null>(null);
   const [joinName, setJoinName] = useState("");
   const [joining, setJoining] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -147,7 +149,7 @@ export default function TripView({ code }: { code: string }) {
           </p>
           <div className="row" style={{ gap: 8, marginTop: 12, flexWrap: "wrap" }}>
             <span className="badge">{data.trip.startDay}</span>
-            <span className="badge">→</span>
+            <Icon name="right" size={13} />
             <span className="badge">{data.trip.endDay}</span>
           </div>
 
@@ -205,7 +207,8 @@ export default function TripView({ code }: { code: string }) {
       <header className="wrap" style={{ paddingBottom: 0 }}>
         <div className="row-between">
           <Link href="/" className="backlink">
-            ← TripSplit
+            <Icon name="left" size={14} />
+            TripSplit
           </Link>
           <div className="row" style={{ gap: 8 }}>
             <ThemeToggle compact />
@@ -221,6 +224,7 @@ export default function TripView({ code }: { code: string }) {
                 }
               }}
             >
+              <Icon name="copy" size={14} />
               Invite
             </button>
           </div>
@@ -229,7 +233,27 @@ export default function TripView({ code }: { code: string }) {
         <div className="trip-head">
           <div className="trip-title">
             <h1>{data.trip.name}</h1>
-            <span className="code-pill">{data.trip.code}</span>
+            <span className="code-pill">
+              {data.trip.code}
+              <button
+                type="button"
+                className={`code-copy ${copied ? "done" : ""}`}
+                aria-label="Copy join code"
+                title="Copy join code"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(data.trip.code);
+                    setCopied(true);
+                    setToast("Join code copied");
+                    setTimeout(() => setCopied(false), 1600);
+                  } catch {
+                    setToast(`Code ${data.trip.code}`);
+                  }
+                }}
+              >
+                <Icon name={copied ? "check" : "copy"} size={14} />
+              </button>
+            </span>
             {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
           </div>
           <p className="trip-route">

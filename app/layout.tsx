@@ -18,7 +18,7 @@ export const viewport: Viewport = {
 };
 
 /** Runs before first paint so a dark-theme visitor never sees a white flash. */
-const themeScript = `(function(){try{var s=localStorage.getItem("tripsplit-theme");var d=window.matchMedia("(prefers-color-scheme: dark)").matches;document.documentElement.dataset.theme=s||(d?"dark":"light");}catch(e){document.documentElement.dataset.theme="light";}})();`;
+const themeScript = `(function(){try{var s=localStorage.getItem("tripsplit-theme");document.documentElement.dataset.theme=(s==="dark"||s==="light")?s:"light";}catch(e){document.documentElement.dataset.theme="light";}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

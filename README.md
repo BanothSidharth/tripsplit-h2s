@@ -8,8 +8,8 @@ balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 202
 it clones the problem statement's worked example into your own session so you can mutate it without
 stepping on anyone else.
 
-Light and dark are both first-class, the toggle persists, and the first paint is theme-correct (no white
-flash for a dark-theme visitor).
+Light is the default; dark is one tap away and persists. The first paint is theme-correct either way —
+no flash, because the theme is set by an inline script before the body renders.
 
 | Light | Dark |
 | --- | --- |
@@ -96,12 +96,18 @@ The app is meant to look like a travel journal that happens to do arithmetic, no
   for the interface. Both self-hosted in `public/fonts`, preloaded, no Google Fonts request, no
   layout shift. Fraunces has no rupee glyph, so money stacks `Fraunces, Manrope` and lets the rupee
   sign fall through to the sans — digits stay serif, the symbol stays clean.
+- **Icons**: one hand-drawn 24px stroke set (`app/components/icons.tsx`) — six travel modes, six
+  expense categories, arrows, copy, check, sun/moon, download. No emoji anywhere in the interface.
 - **Colour**: a sunset gradient (ember → rose → violet) on one axis and a mint gradient for money that
   is owed to you. Every surface is a paper warm off-white, or near-black with the same gradients
   pushed brighter.
 - **Depth**: cards are gradient-bordered (padding-box / border-box trick), lit from the top with an
-  inset highlight, and float on a long soft shadow. On a precision pointer, the hero card tilts with
-  `perspective` and `rotateX/rotateY` written from pointer position; on touch it stays still.
+  inset highlight, and float on a long soft shadow. The Start / Join cards lift their contents on a
+  `translateZ` plane and tilt with `perspective` + `rotateX/rotateY` from the pointer. On touch, the
+  plane collapses so nothing fights the scroll.
+- **Scroll scene**: the landing page floats a 3D backdrop — a perspective grid that slides away, two
+  parallax orbs and a wireframe ring that rotates with page progress. Transform-only, rAF-throttled,
+  hidden under `prefers-reduced-motion`.
 - **Texture**: an SVG turbulence grain multiplies over the whole page so the gradients never look
   like flat CSS, plus a slow aurora drifting behind everything.
 - **Motion**: mask-revealed headline, staggered card entry, a sliding segmented tab pill, a rail that

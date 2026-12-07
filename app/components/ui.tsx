@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { formatPaise } from "@/lib/money";
+import Icon, { type IconName } from "./icons";
 
 export function Money({
   paise,
@@ -142,8 +143,8 @@ export function Sheet({
       >
         <div className="sheet-head">
           <h2>{title}</h2>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onClose} aria-label="Close">
-            Close
+          <button type="button" className="btn btn-ghost btn-sm btn-icon" onClick={onClose} aria-label="Close">
+            <Icon name="close" size={16} />
           </button>
         </div>
         {children}
@@ -199,11 +200,19 @@ export function Confetti({ show, onDone }: { show: boolean; onDone: () => void }
   );
 }
 
-export function Empty({ title, body, icon = "✳" }: { title: string; body: string; icon?: string }) {
+export function Empty({
+  title,
+  body,
+  icon = "spark",
+}: {
+  title: string;
+  body: string;
+  icon?: IconName;
+}) {
   return (
     <div className="empty">
-      <p aria-hidden style={{ fontSize: 26, lineHeight: 1, marginBottom: 10, opacity: 0.75 }}>
-        {icon}
+      <p aria-hidden style={{ marginBottom: 10, opacity: 0.7 }}>
+        <Icon name={icon} size={26} />
       </p>
       <p style={{ fontWeight: 650, color: "var(--ink)", marginBottom: 4 }}>{title}</p>
       <p className="small">{body}</p>

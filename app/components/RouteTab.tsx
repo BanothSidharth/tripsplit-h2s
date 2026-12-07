@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { MODES, type Mode, type Stop } from "@/lib/types";
+import Icon from "./icons";
 import { Field, Sheet } from "./ui";
 import type { TabProps } from "./types";
 
@@ -86,6 +87,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
           </div>
           {!closed ? (
             <button type="button" className="btn btn-sm btn-primary" onClick={() => setAdding(true)}>
+              <Icon name="plus" size={14} />
               Add stop
             </button>
           ) : null}
@@ -131,7 +133,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
                             disabled={index === 0 || busy}
                             onClick={() => move(index, -1)}
                           >
-                            ↑
+                            <Icon name="up" size={15} />
                           </button>
                           <button
                             type="button"
@@ -140,7 +142,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
                             disabled={last || busy}
                             onClick={() => move(index, 1)}
                           >
-                            ↓
+                            <Icon name="down" size={15} />
                           </button>
                           <button type="button" className="btn btn-sm btn-ghost" onClick={() => setEditing(stop)}>
                             Edit
@@ -152,14 +154,15 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
 
                   {!last ? (
                     <div className="mode-link">
-                      <span aria-hidden style={{ opacity: 0.5 }}>↓</span>
+                      <Icon name="down" size={14} />
                       <button
                         type="button"
                         className="mode-btn"
                         onClick={() => !closed && setModeStop(stop)}
                         title={closed ? "Trip closed" : "Change travel mode"}
                       >
-                        <span aria-hidden>{mode?.icon}</span> {mode?.label}
+                        <Icon name={mode?.icon ?? "car"} size={15} />
+                        {mode?.label}
                       </button>
                     </div>
                   ) : null}
@@ -185,7 +188,7 @@ export default function RouteTab({ data, mutate, onToast }: TabProps) {
               disabled={busy}
               onClick={() => modeStop && setMode(modeStop, mode.id)}
             >
-              <span aria-hidden>{mode.icon}</span>
+              <Icon name={mode.icon} size={16} />
               {mode.label}
             </button>
           ))}
@@ -328,7 +331,7 @@ function StopSheet({
                 aria-pressed={mode === option.id}
                 onClick={() => setMode(option.id)}
               >
-                <span aria-hidden>{option.icon}</span>
+                <Icon name={option.icon} size={16} />
                 {option.label}
               </button>
             ))}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Icon from "./icons";
 
 type Theme = "light" | "dark";
 
@@ -35,7 +36,7 @@ export default function ThemeToggle({ compact = false }: { compact?: boolean }) 
       aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
       title={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
     >
-      <span aria-hidden>{theme === "dark" ? "☀" : "☾"}</span>
+      <Icon name={theme === "dark" ? "sun" : "moon"} size={15} />
       {compact ? null : <span>{theme === "dark" ? "Light" : "Dark"}</span>}
     </button>
   );

@@ -2,24 +2,54 @@ export type Day = string; // YYYY-MM-DD, interpreted as a calendar day, never a 
 
 export type Mode = "car" | "bus" | "train" | "flight" | "bike" | "walk";
 
-export const MODES: { id: Mode; label: string; icon: string }[] = [
-  { id: "car", label: "Car / cab", icon: "🚕" },
-  { id: "bus", label: "Bus", icon: "🚌" },
-  { id: "train", label: "Train", icon: "🚆" },
-  { id: "flight", label: "Flight", icon: "✈️" },
-  { id: "bike", label: "Bike", icon: "🏍️" },
-  { id: "walk", label: "Walk", icon: "🚶" },
+export type IconName =
+  | "car"
+  | "bus"
+  | "train"
+  | "plane"
+  | "bike"
+  | "walk"
+  | "bed"
+  | "food"
+  | "ticket"
+  | "bag"
+  | "box"
+  | "up"
+  | "down"
+  | "left"
+  | "right"
+  | "plus"
+  | "copy"
+  | "check"
+  | "sun"
+  | "moon"
+  | "close"
+  | "users"
+  | "pin"
+  | "spark"
+  | "download"
+  | "calendar"
+  | "route"
+  | "arrowUpRight";
+
+export const MODES: { id: Mode; label: string; icon: IconName }[] = [
+  { id: "car", label: "Car / cab", icon: "car" },
+  { id: "bus", label: "Bus", icon: "bus" },
+  { id: "train", label: "Train", icon: "train" },
+  { id: "flight", label: "Flight", icon: "plane" },
+  { id: "bike", label: "Bike", icon: "bike" },
+  { id: "walk", label: "Walk", icon: "walk" },
 ];
 
 export type Category = "stay" | "food" | "transport" | "activities" | "shopping" | "other";
 
-export const CATEGORIES: { id: Category; label: string; icon: string }[] = [
-  { id: "stay", label: "Stay", icon: "🏨" },
-  { id: "food", label: "Food", icon: "🍽️" },
-  { id: "transport", label: "Transport", icon: "🚗" },
-  { id: "activities", label: "Activities", icon: "🎟️" },
-  { id: "shopping", label: "Shopping", icon: "🛍️" },
-  { id: "other", label: "Other", icon: "📦" },
+export const CATEGORIES: { id: Category; label: string; icon: IconName }[] = [
+  { id: "stay", label: "Stay", icon: "bed" },
+  { id: "food", label: "Food", icon: "food" },
+  { id: "transport", label: "Transport", icon: "car" },
+  { id: "activities", label: "Activities", icon: "ticket" },
+  { id: "shopping", label: "Shopping", icon: "bag" },
+  { id: "other", label: "Other", icon: "box" },
 ];
 
 export type SplitMode = "equal" | "exact";
