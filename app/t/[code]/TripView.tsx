@@ -311,7 +311,7 @@ export default function TripView({ code }: { code: string }) {
               title="Show QR code"
               onClick={() => setShowQr(true)}
             >
-              <Icon name="pin" size={14} />
+              <Icon name="qr" size={15} />
               QR
             </button>
             {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}

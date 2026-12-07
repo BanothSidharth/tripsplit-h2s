@@ -31,7 +31,8 @@ export type IconName =
   | "calendar"
   | "route"
   | "arrowUpRight"
-  | "pencil";
+  | "pencil"
+  | "qr";
 
 export const MODES: { id: Mode; label: string; icon: IconName }[] = [
   { id: "car", label: "Car / cab", icon: "car" },
@@ -90,6 +91,10 @@ export interface Member {
   pinSealed?: string | null;
   /** extra sessions that rejoned with the same name + PIN; the original stays valid */
   altKeys?: string[] | null;
+  /** wrong PIN attempts since the last success; a 4-digit secret needs a limiter */
+  failedPins?: number;
+  /** ISO instant until which rejoin attempts are refused */
+  lockedUntil?: string | null;
   role: Role;
   version: number;
 }

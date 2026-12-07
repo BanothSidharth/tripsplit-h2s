@@ -1,6 +1,6 @@
 import type { NextRequest } from "next/server";
 import { readJson, route, sessionKeyFor, sessionKeyOf } from "@/lib/api";
-import { memberFor, patchTrip, snapshotByCode, withLedger, type TripPatch } from "@/lib/service";
+import { memberFor, outsiderView, patchTrip, snapshotByCode, withLedger, type TripPatch } from "@/lib/service";
 import { getRepo } from "@/lib/store";
 
 type Context = { params: Promise<{ code: string }> };
@@ -12,6 +12,7 @@ export async function GET(req: NextRequest, context: Context) {
     const repo = getRepo();
     const snapshot = await snapshotByCode(repo, code);
     const me = key ? await memberFor(repo, code, key) : null;
+    if (!me) return outsiderView(snapshot);
     const activity = await repo.activity(snapshot.trip.id, 60);
     return { ...withLedger(snapshot, me), activity };
   });

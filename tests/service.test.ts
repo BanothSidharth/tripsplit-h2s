@@ -232,6 +232,89 @@ describe("joining twice with a PIN", () => {
   });
 });
 
+describe("security", () => {
+  it("hides the money from someone who only holds the code", async () => {
+    const { repo, code } = await freshTrip();
+    await service.addExpense(repo, code, ADMIN, {
+      title: "Secret dinner", category: "food", amount: "5000", occurredOn: "2026-11-15",
+      paidByMemberId: (await repo.members((await repo.tripByCode(code))!.id))[0].id, splitMode: "equal",
+    });
+    const snapshot = await service.snapshotByCode(repo, code);
+    const outsider = service.outsiderView(snapshot);
+
+    const json = JSON.stringify(outsider);
+    assert.equal(json.includes("Secret dinner"), false);
+    assert.equal(json.includes("5000"), false);
+    assert.equal(outsider.ledger.totalPaise, 0);
+    assert.equal(outsider.expenses.length, 0);
+    assert.equal(outsider.stops.length, 0);
+    assert.equal(outsider.me, null);
+    // names are public on the join screen, so they survive
+    assert.equal(outsider.members.length, snapshot.members.length);
+    assert.equal(outsider.members.every((m) => m.upiId === null), true);
+  });
+
+  it("locks a name after five wrong PINs", async () => {
+    const { repo, code } = await freshTrip();
+    await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+
+    for (let i = 0; i < 5; i += 1) {
+      await assert.rejects(() => service.joinTrip(repo, code, "Meera", `device-${i}`, "0000"), /PIN does not match/);
+    }
+    // the sixth attempt is refused before the PIN is even compared
+    await assert.rejects(() => service.joinTrip(repo, code, "Meera", "device-z", "0000"), /Too many wrong PINs/);
+    // and the right PIN waits too
+    await assert.rejects(() => service.joinTrip(repo, code, "Meera", "device-y", "4821"), /Too many wrong PINs/);
+  });
+
+  it("forgets failures after a correct PIN", async () => {
+    const { repo, code } = await freshTrip();
+    await service.joinTrip(repo, code, "Meera", "device-a", "4821");
+    for (let i = 0; i < 3; i += 1) {
+      await assert.rejects(() => service.joinTrip(repo, code, "Meera", `wrong-${i}`, "0000"), /PIN does not match/);
+    }
+    const ok = await service.joinTrip(repo, code, "Meera", "device-b", "4821");
+    assert.equal(ok.member.name, "Meera");
+    const after = (await repo.members((await repo.tripByCode(code))!.id)).find((m) => m.name === "Meera");
+    assert.equal(after?.failedPins ?? 0, 0);
+  });
+
+  it("refuses to touch an expense that belongs to another trip", async () => {
+    const { repo, code, trip } = await freshTrip();
+    const other = await service.createTrip(
+      repo,
+      { name: "Other", origin: "A", destination: "B", startDay: "2026-11-14", endDay: "2026-11-16", adminName: "Sam", adminPin: "1111" },
+      "other-admin",
+    );
+    const members = await repo.members(other.trip.id);
+    const theirs = await service.addExpense(repo, other.trip.code, "other-admin", {
+      title: "Their bill", category: "food", amount: "300", occurredOn: "2026-11-15",
+      paidByMemberId: members[0].id, splitMode: "equal",
+    });
+
+    await assert.rejects(
+      () => service.patchExpense(repo, code, ADMIN, theirs.id, {
+        title: "Hijacked", category: "food", amount: "300", occurredOn: "2026-11-15",
+        paidByMemberId: members[0].id,
+      }),
+      /No such expense/,
+    );
+    assert.equal((await repo.expenses(trip.id)).length, 0);
+  });
+
+  it("refuses writes from someone who is not a member", async () => {
+    const { repo, code, trip } = await freshTrip();
+    await assert.rejects(
+      () => service.addExpense(repo, code, "stranger-session", {
+        title: "Nope", category: "food", amount: "100", occurredOn: "2026-11-15",
+        paidByMemberId: trip.adminMemberId, splitMode: "equal",
+      }),
+      /member|Join/i,
+    );
+    assert.equal((await repo.expenses(trip.id)).length, 0);
+  });
+});
+
 describe("membership windows", () => {
   it("does not charge a member for days after they left", async () => {
     const { repo, code } = await freshTrip();

@@ -153,6 +153,8 @@ export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey:
     leftDay: null,
     upiId: null,
     ...pinFields(trip.id, input.adminName, input.adminPin ?? String(randomInt(1000, 10000))),
+    failedPins: 0,
+    lockedUntil: null,
     role: "admin",
     version: 1,
   };
@@ -216,8 +218,13 @@ export async function joinTrip(
   if (previous) await detachSession(repo, previous, sessionKey);
 
   if (sameName) {
+    await assertNotLocked(sameName);
     if (sameName.pinHash && !pinMatches(sameName, trip.id, name, pin)) {
+      await noteFailedPin(repo, sameName);
       throw new ApiError(409, "That name is already on this trip and the PIN does not match");
+    }
+    if (sameName.failedPins || sameName.lockedUntil) {
+      await repo.updateMember(sameName.id, { failedPins: 0, lockedUntil: null });
     }
     // Additive: the original device keeps its session, the new one is remembered too.
     const linked = await repo.updateMember(sameName.id, {
@@ -247,6 +254,8 @@ export async function joinTrip(
     leftDay: null,
     upiId: null,
     ...pinFields(trip.id, name, pin),
+    failedPins: 0,
+    lockedUntil: null,
     role: "member",
     version: 1,
   };
@@ -259,6 +268,31 @@ export async function joinTrip(
     previous ? `${previous.name} switched to ${member.name}` : `${member.name} joined`,
   );
   return { trip, member: publicMember(member), rejoined: true, switched: Boolean(previous) };
+}
+
+const MAX_PIN_FAILS = 5;
+const PIN_LOCK_MS = 5 * 60 * 1000;
+
+async function assertNotLocked(member: Member) {
+  if (!member.lockedUntil) return;
+  const until = new Date(member.lockedUntil).getTime();
+  if (Number.isFinite(until) && until > Date.now()) {
+    const seconds = Math.ceil((until - Date.now()) / 1000);
+    throw new ApiError(429, `Too many wrong PINs. Try again in ${seconds}s`);
+  }
+}
+
+/** A 4-digit PIN is 10,000 guesses; without a counter it is a formality. */
+async function noteFailedPin(repo: Repo, member: Member) {
+  const failed = (member.failedPins ?? 0) + 1;
+  if (failed >= MAX_PIN_FAILS) {
+    await repo.updateMember(member.id, {
+      failedPins: 0,
+      lockedUntil: new Date(Date.now() + PIN_LOCK_MS).toISOString(),
+    });
+    return;
+  }
+  await repo.updateMember(member.id, { failedPins: failed });
 }
 
 /** Removes one session's access to a member without deleting the member. */
@@ -857,6 +891,37 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
   await repo.insertSnapshot(trip, members, stops, expenses);
   await logActivity(repo, trip, members[0] ?? null, "trip", "started from the demo trip");
   return { trip, member: members.find((member) => member.anonKey === sessionKey)! };
+}
+
+/**
+ * What a stranger who holds the code may see: who is on the trip, and nothing about money.
+ * The join screen needs the names and the count; expenses, balances and UPI ids are private.
+ */
+export function outsiderView(snapshot: Snapshot): ViewerSnapshot {
+  const members = snapshot.members.map((member) => ({
+    id: member.id,
+    tripId: member.tripId,
+    name: member.name,
+    anonKey: "",
+    joinedDay: member.joinedDay,
+    joinedAt: "",
+    leftDay: null,
+    upiId: null,
+    role: member.role,
+    version: 0,
+  })) as Member[];
+
+  return {
+    trip: snapshot.trip,
+    members,
+    stops: [],
+    expenses: [],
+    ledger: { totalPaise: 0, people: [], settlement: [], expenses: [], categoryTotals: [], dayTotals: [] },
+    me: null,
+    serverToday: today(),
+    activeToday: [],
+    activity: [],
+  };
 }
 
 export function withLedger(snapshot: Snapshot, me: Member | null, now = today()): ViewerSnapshot {

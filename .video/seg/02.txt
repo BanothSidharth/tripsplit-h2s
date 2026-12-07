@@ -1,1 +1,0 @@
-TripSplit lets your whole group plan a multi-stop route, with a travel mode for every leg.

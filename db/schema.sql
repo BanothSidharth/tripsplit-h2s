@@ -78,6 +78,8 @@ alter table trip_members add column if not exists upi_id text;
 alter table trip_members add column if not exists pin_hash text;
 alter table trip_members add column if not exists pin_sealed text;
 alter table trip_members add column if not exists alt_keys text[] not null default '{}';
+alter table trip_members add column if not exists failed_pins integer not null default 0;
+alter table trip_members add column if not exists locked_until timestamptz;
 alter table expense_participants add column if not exists weight integer not null default 1;
 
 create table if not exists activity (

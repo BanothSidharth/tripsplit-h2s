@@ -77,6 +77,17 @@ async function main() {
   const anonymous = await new Client().call("/api/trips");
   check("home", "a stranger's session sees no trips", (anonymous.data.trips ?? []).length === 0);
 
+  // a stranger holding the code must not see money
+  const outsider = new Client();
+  const peek = (await outsider.call(`/api/trips/${code}`)).data;
+  check(
+    "security",
+    "a non-member sees names but no money",
+    peek.me === null && (peek.expenses ?? []).length === 0 && (peek.ledger?.totalPaise ?? 0) === 0 && !JSON.stringify(peek).includes("upiId\":\"") ,
+    `${(peek.expenses ?? []).length} expenses, total ${peek.ledger?.totalPaise ?? 0}`,
+  );
+
+
   // 4.1.2 / 4.1.3 join by code
   const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya", pin: "1234" });
   check("4.1.2", "join via share code", joined.status === 200 && joined.data.member?.name === "Riya");
@@ -268,6 +279,16 @@ async function main() {
   snapshot = (await admin.call(`/api/trips/${code}`)).data;
   const reopened = await admin.call(`/api/trips/${code}`, "PATCH", { status: "open", version: snapshot.trip.version });
   check("reopen", "admin can reopen", reopened.status === 200 && reopened.data.trip?.status === "open");
+
+  // wrong PINs are rate limited, on a throwaway member so no other check is affected
+  const lockClient = new Client();
+  await lockClient.call(`/api/trips/${code}/join`, "POST", { name: "Lock Target", pin: "4321" });
+  let locked = false;
+  for (let i = 0; i < 6; i += 1) {
+    const attempt = await lockClient.call(`/api/trips/${code}/join`, "POST", { name: "Lock Target", pin: "0000" });
+    if (attempt.status === 429) locked = true;
+  }
+  check("security", "five wrong PINs lock the name", locked, locked ? "429 after 5" : "never locked");
 
   finish();
 }
