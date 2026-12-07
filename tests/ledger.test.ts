@@ -8,7 +8,7 @@ import { formatPaise, parsePaise } from "../lib/money";
 const TRIP_ID = "t1";
 
 function member(id: string, name: string, joinedDay: string, leftDay: string | null = null): Member {
-  return { id, tripId: TRIP_ID, name, anonKey: id, joinedDay, leftDay, role: "member", version: 1 };
+  return { id, tripId: TRIP_ID, name, anonKey: id, joinedDay, joinedAt: `${joinedDay}T09:00:00.000Z`, leftDay, role: "member", version: 1 };
 }
 
 let counter = 0;

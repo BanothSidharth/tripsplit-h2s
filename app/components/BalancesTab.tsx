@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Member } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
 import { Money } from "./ui";
@@ -121,7 +121,16 @@ function MemberRow({
 }) {
   const [leftDay, setLeftDay] = useState(member.leftDay ?? "");
   const [busy, setBusy] = useState(false);
+  const [joinedTime, setJoinedTime] = useState<string | null>(null);
   const canEdit = isAdmin || isMe;
+
+  // formatted on the client only: the server renders in UTC, the reader is not
+  useEffect(() => {
+    if (!member.joinedAt) return;
+    setJoinedTime(
+      new Date(member.joinedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+    );
+  }, [member.joinedAt]);
 
   return (
     <div className="item" style={{ alignItems: "flex-start" }}>
@@ -133,6 +142,7 @@ function MemberRow({
         </div>
         <p className="tiny muted">
           Joined {member.joinedDay}
+          {joinedTime ? ` at ${joinedTime}` : ""}
           {member.leftDay ? ` · left after ${member.leftDay}` : " · still on the trip"}
         </p>
       </div>

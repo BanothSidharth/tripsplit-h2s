@@ -24,6 +24,7 @@ create table if not exists trip_members (
   name text not null,
   anon_key text not null default '',
   joined_day date not null,
+  joined_at timestamptz not null default now(),
   left_day date,
   role text not null default 'member' check (role in ('admin', 'member')),
   version integer not null default 1

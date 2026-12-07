@@ -77,6 +77,8 @@ export interface Member {
   name: string;
   anonKey: string;
   joinedDay: Day;
+  /** exact instant of joining, for the audit trail; charging still uses the calendar day */
+  joinedAt: string;
   /** last day this member is charged; null = still on the trip */
   leftDay: Day | null;
   role: Role;

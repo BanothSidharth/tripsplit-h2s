@@ -102,18 +102,25 @@ export default function TripView({ code }: { code: string }) {
   if (missing) {
     return (
       <main className="wrap">
-        <span className="wordmark">
-          Trip<em>Split</em>
-        </span>
-        <div className="card rise" style={{ marginTop: 24 }}>
+        <div className="row-between" style={{ marginBottom: 22 }}>
+          <Link href="/" className="wordmark" aria-label="TripSplit home">
+            Trip<em>Split</em>
+          </Link>
+          <ThemeToggle compact />
+        </div>
+        <div className="card rise">
           <p className="eyebrow">404</p>
           <h2 style={{ margin: "8px 0 6px" }}>That trip does not exist</h2>
           <p className="muted small">Check the link, or start a fresh trip from the home page.</p>
-          <p style={{ marginTop: 18 }}>
-            <Link className="btn btn-primary" href="/">
+          <div className="row" style={{ marginTop: 20, gap: 10, flexWrap: "wrap" }}>
+            {/* a plain anchor, not a client-side link: this must work even if the router is wedged */}
+            <a className="btn btn-primary" href="/">
               Back home
+            </a>
+            <Link className="btn btn-ghost" href="/">
+              Start a trip
             </Link>
-          </p>
+          </div>
         </div>
       </main>
     );

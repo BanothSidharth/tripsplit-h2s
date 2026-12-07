@@ -80,7 +80,12 @@ async function main() {
   // 4.1.2 / 4.1.3 join by code
   const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya" });
   check("4.1.2", "join via share code", joined.status === 200 && joined.data.member?.name === "Riya");
-  check("4.1.3", "join date recorded", Boolean(joined.data.member?.joinedDay), joined.data.member?.joinedDay ?? "");
+  check(
+    "4.1.3",
+    "join date and time recorded",
+    Boolean(joined.data.member?.joinedDay && joined.data.member?.joinedAt),
+    `${joined.data.member?.joinedDay ?? "?"} ${joined.data.member?.joinedAt ?? ""}`,
+  );
 
   let snapshot = (await admin.call(`/api/trips/${code}`)).data;
   const ids: Record<string, string> = {};

@@ -28,10 +28,10 @@ export function buildDemo(code = "RAJASTHAN", anchor = today()): Snapshot {
   };
 
   const members: Member[] = [
-    { id: "m_aman", tripId, name: "Aman", anonKey: "", joinedDay: start, leftDay: null, role: "admin", version: 1 },
-    { id: "m_riya", tripId, name: "Riya", anonKey: "", joinedDay: start, leftDay: null, role: "member", version: 1 },
-    { id: "m_karan", tripId, name: "Karan", anonKey: "", joinedDay: start, leftDay: null, role: "member", version: 1 },
-    { id: "m_neha", tripId, name: "Neha", anonKey: "", joinedDay: nehaJoin, leftDay: null, role: "member", version: 1 },
+    { id: "m_aman", tripId, name: "Aman", anonKey: "", joinedDay: start, joinedAt: `${start}T10:00:00.000Z`, leftDay: null, role: "admin", version: 1 },
+    { id: "m_riya", tripId, name: "Riya", anonKey: "", joinedDay: start, joinedAt: `${start}T10:00:00.000Z`, leftDay: null, role: "member", version: 1 },
+    { id: "m_karan", tripId, name: "Karan", anonKey: "", joinedDay: start, joinedAt: `${start}T10:00:00.000Z`, leftDay: null, role: "member", version: 1 },
+    { id: "m_neha", tripId, name: "Neha", anonKey: "", joinedDay: nehaJoin, joinedAt: `${nehaJoin}T09:15:00.000Z`, leftDay: null, role: "member", version: 1 },
   ];
 
   const stops: Stop[] = [
