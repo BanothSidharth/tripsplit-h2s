@@ -1,0 +1,184 @@
+"use client";
+
+import { useState } from "react";
+import type { Member } from "@/lib/types";
+import { formatPaise } from "@/lib/money";
+import { Money } from "./ui";
+import type { TabProps } from "./types";
+
+export default function BalancesTab({ data, mutate, onToast }: TabProps) {
+  const isAdmin = data.me?.role === "admin" || data.me?.id === data.trip.adminMemberId;
+  const closed = data.trip.status === "closed";
+  const people = data.ledger.people;
+  const total = data.ledger.totalPaise;
+
+  return (
+    <div className="stack">
+      <div className="card">
+        <h2 style={{ marginBottom: 2 }}>Who is owed what</h2>
+        <p className="tiny muted" style={{ marginBottom: 14 }}>
+          Paid minus consumed, straight from the expense list. Positive means the group owes them.
+        </p>
+        {total === 0 ? (
+          <p className="muted small">No expenses yet, so every balance is zero.</p>
+        ) : (
+          <div className="list">
+            {people.map((person) => {
+              const share = total === 0 ? 0 : Math.round((person.consumedPaise / total) * 100);
+              return (
+                <div key={person.memberId} className="item item-soft" style={{ alignItems: "center" }}>
+                  <div className="grow">
+                    <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                      <strong>{person.name}</strong>
+                      {person.memberId === data.me?.id ? <span className="badge badge-accent">You</span> : null}
+                      {person.role === "admin" ? <span className="badge">Admin</span> : null}
+                      {person.leftDay ? <span className="badge badge-warn">Left {person.leftDay}</span> : null}
+                      {!person.leftDay && person.joinedDay > data.trip.startDay ? (
+                        <span className="badge">Joined {person.joinedDay}</span>
+                      ) : null}
+                    </div>
+                    <p className="tiny muted">
+                      paid {formatPaise(person.paidPaise)} · consumed {formatPaise(person.consumedPaise)} ·{" "}
+                      {share}% of the trip
+                    </p>
+                  </div>
+                  <div style={{ textAlign: "right" }}>
+                    <Money
+                      paise={person.netPaise}
+                      signed
+                      className={`amount ${person.netPaise > 0 ? "pos" : person.netPaise < 0 ? "neg" : ""}`}
+                    />
+                    <p className="tiny muted">{person.netPaise > 0 ? "gets back" : person.netPaise < 0 ? "owes" : "settled"}</p>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      <div className="card">
+        <div className="row-between" style={{ marginBottom: 12 }}>
+          <div>
+            <h2>People</h2>
+            <p className="tiny muted">Join and leave dates decide who gets charged, day by day.</p>
+          </div>
+          <span className="code-pill">{data.trip.code}</span>
+        </div>
+
+        <div className="list">
+          {data.members.map((member) => (
+            <MemberRow
+              key={member.id}
+              member={member}
+              isAdmin={Boolean(isAdmin)}
+              closed={closed}
+              isMe={member.id === data.me?.id}
+              mutate={mutate}
+              onToast={onToast}
+            />
+          ))}
+        </div>
+
+        <div className="divider" style={{ margin: "14px 0" }} />
+        <button
+          type="button"
+          className="btn btn-sm"
+          onClick={async () => {
+            try {
+              await navigator.clipboard.writeText(`${window.location.origin}/t/${data.trip.code}`);
+              onToast("Invite link copied");
+            } catch {
+              onToast(`Share code ${data.trip.code}`);
+            }
+          }}
+        >
+          Copy invite link
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function MemberRow({
+  member,
+  isAdmin,
+  closed,
+  isMe,
+  mutate,
+  onToast,
+}: {
+  member: Member;
+  isAdmin: boolean;
+  closed: boolean;
+  isMe: boolean;
+  mutate: TabProps["mutate"];
+  onToast: (message: string | null) => void;
+}) {
+  const [leftDay, setLeftDay] = useState(member.leftDay ?? "");
+  const [busy, setBusy] = useState(false);
+  const canEdit = isAdmin || isMe;
+
+  return (
+    <div className="item" style={{ alignItems: "flex-start" }}>
+      <div className="grow">
+        <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+          <strong>{member.name}</strong>
+          {isMe ? <span className="badge badge-accent">You</span> : null}
+          {member.role === "admin" ? <span className="badge">Admin</span> : null}
+        </div>
+        <p className="tiny muted">
+          Joined {member.joinedDay}
+          {member.leftDay ? ` · left after ${member.leftDay}` : " · still on the trip"}
+        </p>
+      </div>
+      {canEdit && !closed ? (
+        <div className="row" style={{ gap: 6 }}>
+          <input
+            className="input"
+            type="date"
+            value={leftDay}
+            style={{ maxWidth: 150, fontSize: 13, padding: "7px 8px" }}
+            aria-label={`Last day for ${member.name}`}
+            onChange={(event) => setLeftDay(event.target.value)}
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            disabled={busy}
+            onClick={async () => {
+              setBusy(true);
+              const ok = await mutate(`/members/${member.id}`, {
+                method: "PATCH",
+                body: { leftDay: leftDay || null, version: member.version },
+              });
+              setBusy(false);
+              if (ok) onToast(leftDay ? `${member.name}'s last day is ${leftDay}` : `${member.name} is back on the trip`);
+            }}
+          >
+            {leftDay ? "Set last day" : "Clear"}
+          </button>
+          {member.leftDay ? (
+            <button
+              type="button"
+              className="btn btn-sm btn-ghost"
+              disabled={busy}
+              onClick={async () => {
+                setLeftDay("");
+                setBusy(true);
+                const ok = await mutate(`/members/${member.id}`, {
+                  method: "PATCH",
+                  body: { leftDay: null, version: member.version },
+                });
+                setBusy(false);
+                if (ok) onToast(`${member.name} rejoined`);
+              }}
+            >
+              Rejoin
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
+  );
+}

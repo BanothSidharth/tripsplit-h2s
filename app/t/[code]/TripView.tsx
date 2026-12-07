@@ -1,0 +1,227 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { api, ClientError } from "@/lib/client";
+import type { ViewerSnapshot } from "@/lib/types";
+import { Toast } from "@/app/components/ui";
+import RouteTab from "@/app/components/RouteTab";
+import ExpensesTab from "@/app/components/ExpensesTab";
+import BalancesTab from "@/app/components/BalancesTab";
+import SettleTab from "@/app/components/SettleTab";
+
+type Tab = "route" | "expenses" | "balances" | "settle";
+
+export default function TripView({ code }: { code: string }) {
+  const [data, setData] = useState<ViewerSnapshot | null>(null);
+  const [missing, setMissing] = useState(false);
+  const [tab, setTab] = useState<Tab>("route");
+  const [toast, setToast] = useState<string | null>(null);
+  const [joinName, setJoinName] = useState("");
+  const [joining, setJoining] = useState(false);
+  const visible = useRef(true);
+
+  const load = useCallback(async () => {
+    try {
+      const snapshot = await api<ViewerSnapshot>(`/api/trips/${code}`);
+      setData(snapshot);
+      setMissing(false);
+    } catch (caught) {
+      if (caught instanceof ClientError && caught.status === 404) setMissing(true);
+    }
+  }, [code]);
+
+  useEffect(() => {
+    load();
+    const timer = setInterval(() => {
+      if (!document.hidden) load();
+    }, 2500);
+    const onVisible = () => {
+      visible.current = !document.hidden;
+      if (visible.current) load();
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [load]);
+
+  async function mutate(
+    path: string,
+    options: { method: "POST" | "PATCH" | "PUT" | "DELETE"; body?: unknown },
+  ): Promise<boolean> {
+    try {
+      await api(`/api/trips/${code}${path}`, options);
+      await load();
+      return true;
+    } catch (caught) {
+      if (caught instanceof ClientError && caught.status === 409) {
+        setToast(caught.message);
+        await load();
+        return false;
+      }
+      setToast(caught instanceof Error ? caught.message : "That did not save");
+      return false;
+    }
+  }
+
+  async function join(event: React.FormEvent) {
+    event.preventDefault();
+    setJoining(true);
+    try {
+      await api(`/api/trips/${code}/join`, { method: "POST", body: { name: joinName } });
+      await load();
+      setTab("route");
+    } catch (caught) {
+      setToast(caught instanceof Error ? caught.message : "Could not join");
+    } finally {
+      setJoining(false);
+    }
+  }
+
+  if (missing) {
+    return (
+      <main className="wrap">
+        <div className="card" style={{ marginTop: 40 }}>
+          <h2>That trip does not exist</h2>
+          <p className="muted small" style={{ marginTop: 6 }}>
+            Check the link, or start a fresh trip from the home page.
+          </p>
+          <p style={{ marginTop: 16 }}>
+            <Link className="btn" href="/">
+              Back home
+            </Link>
+          </p>
+        </div>
+      </main>
+    );
+  }
+
+  if (!data) {
+    return (
+      <main className="wrap">
+        <div className="stack" style={{ marginTop: 30 }}>
+          <div className="skeleton" style={{ width: "45%", height: 24 }} />
+          <div className="skeleton" style={{ width: "70%" }} />
+          <div className="skeleton" style={{ height: 90, borderRadius: 16 }} />
+          <div className="skeleton" style={{ height: 90, borderRadius: 16 }} />
+        </div>
+      </main>
+    );
+  }
+
+  if (!data.me) {
+    return (
+      <main className="wrap">
+        <div className="card" style={{ marginTop: 26 }}>
+          <p className="hero-eyebrow">You are invited</p>
+          <h1 style={{ fontSize: 30, margin: "6px 0 8px" }}>{data.trip.name}</h1>
+          <p className="muted small">
+            {data.trip.origin} → {data.trip.destination} · {data.trip.startDay} to {data.trip.endDay} ·{" "}
+            {data.members.length} {data.members.length === 1 ? "traveller" : "travellers"}
+          </p>
+          <form className="stack" style={{ marginTop: 18 }} onSubmit={join}>
+            <div className="field">
+              <label className="label" htmlFor="join-name">
+                Your name
+              </label>
+              <input
+                id="join-name"
+                className="input"
+                value={joinName}
+                onChange={(event) => setJoinName(event.target.value)}
+                placeholder="How the group knows you"
+                required
+                autoFocus
+              />
+            </div>
+            <button className="btn btn-primary" type="submit" disabled={joining}>
+              {joining ? "Joining…" : "Join the trip"}
+            </button>
+          </form>
+          <p className="tiny muted" style={{ marginTop: 12 }}>
+            You join as of today. Expenses dated before today are not charged to you unless the admin adds
+            you to them.
+          </p>
+        </div>
+        <Toast message={toast} onDone={() => setToast(null)} />
+      </main>
+    );
+  }
+
+  const closed = data.trip.status === "closed";
+
+  return (
+    <div className="app">
+      <header className="wrap" style={{ paddingBottom: 0 }}>
+        <div className="trip-head">
+          <div className="row-between">
+            <Link href="/" className="backlink">
+              ← TripSplit
+            </Link>
+            <div className="row" style={{ gap: 8 }}>
+              {closed ? <span className="badge badge-warn">Closed</span> : <span className="badge badge-accent">Open</span>}
+              <button
+                type="button"
+                className="btn btn-sm btn-ghost"
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(window.location.href);
+                    setToast("Invite link copied");
+                  } catch {
+                    setToast("Copy failed — use the address bar");
+                  }
+                }}
+              >
+                Copy invite link
+              </button>
+            </div>
+          </div>
+          <div className="trip-title">
+            <h1 style={{ fontSize: 27 }}>{data.trip.name}</h1>
+            <span className="code-pill">{data.trip.code}</span>
+          </div>
+          <p className="trip-route">
+            {data.stops.map((stop) => stop.name).join(" → ") || `${data.trip.origin} → ${data.trip.destination}`}
+          </p>
+          <p className="tiny muted">
+            {data.trip.startDay} → {data.trip.endDay} · {data.members.length} travellers ·{" "}
+            {data.ledger.expenses.length} expenses · settled in {data.ledger.settlement.length} transfers
+          </p>
+        </div>
+      </header>
+
+      <nav className="tabs" role="tablist" aria-label="Trip sections">
+        {(
+          [
+            ["route", "Route"],
+            ["expenses", "Expenses"],
+            ["balances", "Balances"],
+            ["settle", "Settle"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            role="tab"
+            className="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
+      </nav>
+
+      <main className="wrap" style={{ paddingTop: 0 }}>
+        {tab === "route" ? <RouteTab data={data} mutate={mutate} onToast={setToast} /> : null}
+        {tab === "expenses" ? <ExpensesTab data={data} mutate={mutate} onToast={setToast} /> : null}
+        {tab === "balances" ? <BalancesTab data={data} mutate={mutate} onToast={setToast} /> : null}
+        {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
+      </main>
+
+      <Toast message={toast} onDone={() => setToast(null)} />
+    </div>
+  );
+}

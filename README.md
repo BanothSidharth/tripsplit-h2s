@@ -1,0 +1,174 @@
+# TripSplit
+
+Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
+balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
+
+**Live:** _add the Vercel URL here_
+**Demo trip:** open the site and press **Open the Rajasthan demo trip** — it clones the problem
+statement's worked example into your own session so you can mutate it without stepping on anyone else.
+
+![Landing](docs/screenshots/landing.png)
+
+---
+
+## What it does
+
+| Spec section | How it shows up in the app |
+| --- | --- |
+| 4.1 Trip & group | Create a trip, share a 6-character link/code, one-name join (no signup), join and leave dates per member, admin + member roles |
+| 4.2 Multi-stop route | Any number of stops, insert in the middle, reorder, delete, per-journey travel mode (car/bus/train/flight/bike/walk), arrival/departure, notes |
+| 4.3 Expenses | Title, amount, category, date, one payer, equal or exact split, fixed costs entered up front, per-expense overrides |
+| 4.4 Live balances | Paid vs consumed vs net per person, polled every 2.5s |
+| 4.5 Settlement | Total, per-person spend, category chart, day-by-day chart, paid-vs-consumed table, minimised transfers |
+| 4.6 Frontend | Mobile-first, consistent design tokens, skeletons, empty states, error toasts, two-tap-ish expense entry |
+| 4.7 Deployment | Vercel + Supabase Postgres, `.env.example`, no keys in the repo |
+
+| Route | Expenses | Settlement |
+| --- | --- | --- |
+| ![Route](docs/screenshots/route.png) | ![Expenses](docs/screenshots/expenses.png) | ![Settlement](docs/screenshots/settlement.png) |
+
+---
+
+## The two decisions the whole app hangs on
+
+### 1. Participation is computed from membership windows, never stored as a roster
+
+Membership is an **interval with inclusive ends**:
+
+```
+member.joined_day <= expense.occurred_on
+AND (member.left_day IS NULL OR expense.occurred_on <= member.left_day)
+```
+
+`expense_participants` stores only the exceptions — an explicit include or exclude — plus exact
+amounts. Everything else is derived on read.
+
+Why it matters:
+
+- A Day-4 joiner is not charged for Day 2, because Day 2 is outside their interval.
+- A person who leaves after Day 4 stops being charged on Day 5, including for expenses that were
+  added *before* they left, because nothing was frozen at write time.
+- The admin can still pull a late joiner into an earlier bill: that writes an explicit include, which
+  wins over the window.
+- A leaver who paid but stopped consuming ends up **net positive** and is paid out by the settlement.
+
+`expense.audience` is either `auto` (windows + overrides) or `explicit` (exactly the listed people),
+which is what partial splits use.
+
+### 2. Money is integer paise and rounding is a fixed law
+
+`₹100 / 3` becomes `3334 + 3333 + 3333`, never `33.33 × 3 = 99.99`. The remainder (`total % n`) goes
+to the first `total % n` people in a deterministic order: join day, then name, then id. Exact splits
+are rejected server-side unless the parts sum to the total.
+
+The ledger asserts `Σ net === 0` after every recompute and throws if it ever fails — a broken balance
+is a crashing bug, not a display bug.
+
+### Settlement
+
+Greedy min-cash-flow: repeatedly match the largest creditor with the largest debtor, tie-breaking on
+member id so the plan is reproducible. For a connected group that is at most `n − 1` transfers, and
+the UI prints the net sum so you can see it is zero.
+
+### Concurrent edits
+
+Every mutable row carries `version`. Mutations send the version they read; the update is
+`... WHERE id = ? AND version = ?`. Zero rows affected means **409**, the client refetches, and the
+toast says "Someone else changed this a moment ago." No lost updates, no silent overwrite.
+
+---
+
+## Stack
+
+- **Next.js 15** (App Router) + TypeScript, no UI framework, ~1.5k lines of hand-written CSS tokens
+- **Supabase Postgres** used as *plain Postgres*. The browser never talks to the database: every query
+  runs in a route handler with the service-role connection string, so there is no RLS policy to get
+  wrong and no auth provider to configure.
+- **Guest session**: signed, httpOnly cookie with a random key; the key maps to a `trip_members` row.
+  That is what makes a cold evaluator able to test three identities in three incognito windows in
+  under a minute.
+- **Polling** every 2.5s (paused when the tab is hidden) instead of realtime subscriptions. The spec
+  makes realtime a bonus and refresh the minimum; polling costs ~40 lines and behaves like realtime
+  in a demo.
+- **Deployed on Vercel.** Charts are CSS bars — no chart library, no bundle weight, no failure mode.
+
+## Run it locally
+
+```bash
+npm install
+npm run dev          # http://localhost:3000
+```
+
+With no `DATABASE_URL` the app uses an in-memory store, so the demo works with zero setup. Data is
+lost on restart — that is the point.
+
+```bash
+npm test             # 17 tests: rounding, all nine edge cases, concurrency, route edits
+npm run typecheck
+npm run build
+```
+
+## Deploy it
+
+1. Create a Supabase project, then copy the **transaction pooler** connection string
+   (Project Settings → Database → Connection string → URI, port 6543).
+2. Put it in `.env.local`, then apply the schema:
+   ```bash
+   cp .env.example .env.local   # fill DATABASE_URL and SESSION_SECRET
+   npm run db:push              # or paste db/schema.sql into the Supabase SQL editor
+   ```
+3. Deploy to Vercel and set `DATABASE_URL`, `SESSION_SECRET`, `APP_TZ=Asia/Kolkata`.
+   `DATABASE_SSL=true` unless you are on a local Postgres.
+
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `DATABASE_URL` | deployed | Supabase pooler URI. Missing in dev = in-memory store |
+| `SESSION_SECRET` | deployed | HMAC key for the guest cookie. Rotating it logs everyone out |
+| `APP_TZ` | no | Day boundary for joins/leaves; defaults to `Asia/Kolkata` |
+| `DATABASE_SSL` | no | Set `false` only for a local Postgres without TLS |
+
+## Data model
+
+```
+trips(id, code, name, origin, destination, start_day, end_day, currency, status, admin_member_id, version)
+trip_members(id, trip_id, name, anon_key, joined_day, left_day, role, version)
+stops(id, trip_id, name, position, mode_to_next, arrive_on, depart_on, note, version)
+expenses(id, trip_id, title, category, total_paise, occurred_on, paid_by_member_id,
+         split_mode, audience, is_fixed, note, version)
+expense_participants(id, expense_id, member_id, paise, role)   -- only includes/excludes + exact amounts
+```
+
+Route segments are implicit: stop *i* carries `mode_to_next`, so inserting Ajmer between Jaipur and
+Pushkar renumbers positions and leaves Delhi→Jaipur's train untouched.
+
+## The nine edge cases
+
+`tests/ledger.test.ts` and `tests/service.test.ts` cover the Section 5 table directly:
+
+1. Mid-trip join — Neha is not charged for the hotel or the Day 2 dinner
+2. Early leave — a leaver is not charged after their last day, and becomes a creditor
+3. Partial split — only the listed people are affected
+4. Self-pay — your own share is never owed back to you
+5. Uneven amounts — totals always match, remainder is deterministic
+6. Circular debts — collapse to at most n−1 transfers
+7. Concurrent edit — stale version gets a 409, first write survives
+8. Stop inserted mid-route — order updates, neighbours untouched
+9. Travel mode changed — persists, and moves no money
+
+## Extra features (all working on the deployed site)
+
+- **Demo cloning** — the PDF's Rajasthan trip, seeded with the exact amounts, copied per session so
+  evaluators never collide.
+- **Live polling** with pause-when-hidden.
+- **Admin inclusion override** — add a late joiner to an earlier expense, visibly marked.
+- **Leaver handling that pays people out** — a departed member stays in the settlement as a creditor.
+- **CSV export** of every expense and per-person share.
+- **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.
+- **"Fill equally"** in exact mode, so exact splits are not a typing exercise.
+
+## Known limits
+
+- Realtime is polling, not websockets. Fine for a demo, not for 50 concurrent editors.
+- Stops are reordered with up/down buttons rather than drag and drop.
+- One currency per trip, displayed values formatted for INR.
+- The demo clone always names the admin Aman; rename in the People tab.

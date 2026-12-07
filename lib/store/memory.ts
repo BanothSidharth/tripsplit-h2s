@@ -1,0 +1,145 @@
+import type { Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
+import type { Patch, Repo } from "./repo";
+
+/**
+ * Zero-setup store for local development and the test suite. The Postgres store
+ * implements exactly this contract, so nothing above it knows which one is running.
+ */
+export class MemoryRepo implements Repo {
+  private trips = new Map<string, Trip>();
+  private memberRows = new Map<string, Member>();
+  private stopRows = new Map<string, Stop>();
+  private expenseRows = new Map<string, Expense>();
+  private links = new Map<string, ExpenseParticipant[]>();
+
+  async insertTrip(trip: Trip) {
+    this.trips.set(trip.id, structuredClone(trip));
+  }
+
+  async tripByCode(code: string) {
+    const found = [...this.trips.values()].find((trip) => trip.code === code.toUpperCase());
+    return found ? structuredClone(found) : null;
+  }
+
+  async tripById(id: string) {
+    const found = this.trips.get(id);
+    return found ? structuredClone(found) : null;
+  }
+
+  async updateTrip(id: string, patch: Patch<Trip>, expectVersion?: number) {
+    return this.patchRow(this.trips, id, patch, expectVersion);
+  }
+
+  async members(tripId: string) {
+    return [...this.memberRows.values()]
+      .filter((member) => member.tripId === tripId)
+      .map((member) => structuredClone(member));
+  }
+
+  async memberById(id: string) {
+    const found = this.memberRows.get(id);
+    return found ? structuredClone(found) : null;
+  }
+
+  async memberByKey(tripId: string, anonKey: string) {
+    const found = [...this.memberRows.values()].find(
+      (member) => member.tripId === tripId && member.anonKey === anonKey,
+    );
+    return found ? structuredClone(found) : null;
+  }
+
+  async insertMember(member: Member) {
+    this.memberRows.set(member.id, structuredClone(member));
+  }
+
+  async updateMember(id: string, patch: Patch<Member>, expectVersion?: number) {
+    return this.patchRow(this.memberRows, id, patch, expectVersion);
+  }
+
+  async stops(tripId: string) {
+    return [...this.stopRows.values()]
+      .filter((stop) => stop.tripId === tripId)
+      .sort((a, b) => a.position - b.position)
+      .map((stop) => structuredClone(stop));
+  }
+
+  async insertStop(stop: Stop) {
+    this.stopRows.set(stop.id, structuredClone(stop));
+  }
+
+  async updateStop(id: string, patch: Patch<Stop>, expectVersion?: number) {
+    return this.patchRow(this.stopRows, id, patch, expectVersion);
+  }
+
+  async deleteStop(id: string) {
+    this.stopRows.delete(id);
+  }
+
+  async reorderStops(tripId: string, orderedIds: string[]) {
+    orderedIds.forEach((id, index) => {
+      const row = this.stopRows.get(id);
+      if (row && row.tripId === tripId) {
+        row.position = index + 1;
+        row.version += 1;
+      }
+    });
+  }
+
+  async expenses(tripId: string) {
+    return [...this.expenseRows.values()]
+      .filter((expense) => expense.tripId === tripId)
+      .map((expense) => ({
+        ...structuredClone(expense),
+        participants: structuredClone(this.links.get(expense.id) ?? []),
+      }));
+  }
+
+  async insertExpense(expense: Expense, participants: ExpenseParticipant[]) {
+    this.expenseRows.set(expense.id, structuredClone(expense));
+    this.links.set(expense.id, structuredClone(participants));
+  }
+
+  async updateExpense(
+    id: string,
+    patch: Patch<Expense>,
+    participants: ExpenseParticipant[] | null,
+    expectVersion?: number,
+  ) {
+    const updated = this.patchRow(this.expenseRows, id, patch, expectVersion);
+    if (updated && participants) this.links.set(id, structuredClone(participants));
+    return updated;
+  }
+
+  async deleteExpense(id: string) {
+    this.expenseRows.delete(id);
+    this.links.delete(id);
+  }
+
+  async insertSnapshot(trip: Trip, members: Member[], stops: Stop[], expenses: ExpenseWithLinks[]) {
+    await this.insertTrip(trip);
+    for (const member of members) await this.insertMember(member);
+    for (const stop of stops) await this.insertStop(stop);
+    for (const expense of expenses) {
+      const { participants, ...row } = expense;
+      await this.insertExpense(row, participants);
+    }
+  }
+
+  private patchRow<T extends { id: string; version: number }>(
+    rows: Map<string, T>,
+    id: string,
+    patch: Patch<T>,
+    expectVersion?: number,
+  ): boolean {
+    const row = rows.get(id);
+    if (!row) return false;
+    if (expectVersion !== undefined && row.version !== expectVersion) return false;
+    const next = {
+      ...row,
+      ...structuredClone(patch),
+      version: expectVersion !== undefined ? expectVersion + 1 : row.version + 1,
+    } as T;
+    rows.set(id, next);
+    return true;
+  }
+}
