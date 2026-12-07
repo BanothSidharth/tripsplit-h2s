@@ -56,7 +56,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 
 | # | Requirement | Where | Proof |
 | --- | --- | --- | --- |
-| 1 | Modern, clean UI with a consistent design system | `app/globals.css` tokens, Fraunces + Manrope | screenshots in `docs/screenshots` |
+| 1 | Modern, clean UI with a consistent design system | `app/globals.css` tokens, Fraunces + Manrope | the demo video, and 29 live checks |
 | 2 | Fully responsive, mobile first | breakpoints 320→1280, 44px targets, 16px fields | `overflow 0` at six widths, contrast audit |
 | 3 | Loading, empty and error states | skeletons, `Empty`, toasts, inline errors | manual |
 | 4 | Quick expense entry, easy route editing | FAB + sheet, tap-a-stop to edit | manual |
@@ -98,7 +98,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 | --- | --- |
 | Deployed URL | https://tripsplit-h2s.vercel.app |
 | GitHub repo with source + README | https://github.com/BanothSidharth/tripsplit-h2s |
-| README covers overview, features, stack, setup, env, late-joiner + settlement logic, extras, screenshots | done |
+| README covers overview, features, stack, setup, env, late-joiner + settlement logic, extras, video | done |
 | `.env.example` | done |
 | 2-minute demo video | optional, **you** |
 
