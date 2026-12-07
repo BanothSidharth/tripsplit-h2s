@@ -1,9 +1,9 @@
 # TripSplit
 
-[![Watch the 36-second demo](docs/demo-poster.jpg)](docs/tripsplit-demo.mp4)
+![TripSplit — the 36-second demo, playing inline](docs/demo.webp)
 
-**▶ [Watch the 36-second demo](docs/tripsplit-demo.mp4)** — multi-stop route, a late joiner, an
-expense, and the settlement. (GitHub strips `<video>` from READMEs, so the poster above opens the MP4.)
+*That is the whole 36-second walkthrough, playing in place — no click, no download. With narration and
+score: [MP4](docs/tripsplit-demo.mp4).*
 
 Multi-stop trip planner with late joiners, partial splits, live balances, and a settlement plan that
 balances to the paisa. Built solo for GDG IIT Patna × Hack2Skill, 7–8 Dec 2026.
