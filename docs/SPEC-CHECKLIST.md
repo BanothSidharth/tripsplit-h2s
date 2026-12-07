@@ -31,7 +31,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 | # | Requirement | Where | Proof |
 | --- | --- | --- | --- |
 | 1 | Title, amount, category, date, one payer, list of people | `expenses` + `expense_participants` | `test: 4.3.1`, `live: 4.3.1` |
-| 2 | Equal split and exact amounts per person | `splitEqual`, exact-sum validation | `test: 4.3.2`, `live: 4.3.2` |
+| 2 | Equal split and exact amounts per person | `splitEqual`, exact-sum validation; **plus weighted shares** as an extra | `test: 4.3.2`, `test: splitShares`, `live: 4.3.2` |
 | 3 | Late joiners not charged earlier; admin may include them; same for leavers | membership windows + explicit include override | `test: 4.3.3`, `live: 4.3.3a/4.3.3b` |
 | 4 | Fixed costs up front with the people who must pay | `isFixed` + `audience: explicit` | `test: 4.3.4` |
 | 5 | Rounding so splits always add to the total | integer paise + largest remainder | `test: rounding`, `test: 4.3.5`, `live: 4.3.5` |
@@ -50,7 +50,7 @@ Legend: `test:` a unit/service test, `live:` an HTTP check in `npm run verify:li
 | 2 | Category-wise breakdown with charts | animated donut + legend | `test` totals, `live: 4.5.2` |
 | 3 | Day-wise spending trend | day bars | `test` totals, `live: 4.5.3` |
 | 4 | Who paid how much vs what they consumed | paid/consumed rows with share bars | `live: 4.5.4` |
-| 5 | Settlement plan with minimised transfers | greedy min-cash-flow, deterministic | `test: 6. circular debts`, `live: 4.5.5` |
+| 5 | Settlement plan with minimised transfers | greedy min-cash-flow, deterministic; **UPI handoff** per transfer | `test: 6. circular debts`, `test: upi links`, `live: 4.5.5` |
 
 ## 4.6 Frontend and experience
 

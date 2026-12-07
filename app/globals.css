@@ -2689,3 +2689,105 @@ h3 {
     gap: 8px;
   }
 }
+
+/* ============================================================ extras: shares, UPI, activity */
+
+.share-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 7px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.share-row:last-child {
+  border-bottom: 0;
+}
+
+.share-count {
+  min-width: 24px;
+  text-align: center;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+}
+
+.upi-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  color: var(--muted);
+}
+
+.upi-input {
+  font-size: 13px;
+  padding: 7px 9px;
+  max-width: 220px;
+}
+
+.pay-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.pay-upi {
+  padding: 6px 10px;
+  font-size: 12px;
+}
+
+.upi-card {
+  padding: 14px 16px;
+  background: color-mix(in srgb, var(--accent) 6%, var(--card));
+}
+
+.activity-list {
+  gap: 0;
+}
+
+.activity-row {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.activity-row:last-child {
+  border-bottom: 0;
+}
+
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 7px;
+  flex: 0 0 auto;
+  background: var(--accent);
+}
+
+.activity-dot.kind-member {
+  background: #4f7cff;
+}
+
+.activity-dot.kind-stop {
+  background: #0f9d76;
+}
+
+.activity-dot.kind-expense {
+  background: #c2410c;
+}
+
+.activity-dot.kind-settle {
+  background: #8b5cf6;
+}
+
+@media (max-width: 640px) {
+  .upi-input {
+    max-width: none;
+    flex: 1;
+  }
+}

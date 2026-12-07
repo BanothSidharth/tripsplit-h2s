@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { CATEGORIES } from "@/lib/types";
-import { formatPaise } from "@/lib/money";
+import { formatPaise, parsePaise } from "@/lib/money";
+import { upiLink } from "@/lib/upi";
 import { Confetti, CountUp, Field, Money, Sheet } from "./ui";
 import Icon from "./icons";
 import { copyText } from "@/lib/clipboard";
@@ -185,6 +186,8 @@ function TripSettings({
 }
 
 export default function SettleTab({ data, mutate, onToast }: TabProps) {
+  const [payTarget, setPayTarget] = useState<{ memberId: string; paise: number } | null>(null);
+  const memberById = new Map(data.members.map((member) => [member.id, member]));
   const [busy, setBusy] = useState(false);
   const [celebrate, setCelebrate] = useState(false);
   const [settings, setSettings] = useState(false);
@@ -278,7 +281,18 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
             </div>
           ) : null}
         </div>
-        {closed ? (
+        {payTarget ? (
+        <UpiSheet
+          member={memberById.get(payTarget.memberId)!}
+          paise={payTarget.paise}
+          currency={currency}
+          tripName={data.trip.name}
+          onClose={() => setPayTarget(null)}
+          onToast={onToast}
+        />
+      ) : null}
+
+      {closed ? (
           <p className="tiny" style={{ marginTop: 10, color: "var(--warn)", fontWeight: 600 }}>
             Closed. Expenses and stops are locked; the admin can reopen if a bill turns up late.
           </p>
@@ -315,7 +329,21 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
                   </p>
                   <p className="tiny muted">one transfer, settles both</p>
                 </div>
-                <Money paise={transfer.paise} className="amount" currency={currency} />
+                <div className="col pay-side">
+                  <Money paise={transfer.paise} className="amount" currency={currency} />
+                  {memberById.get(transfer.toMemberId)?.upiId ? (
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-primary pay-upi"
+                      onClick={() => setPayTarget({ memberId: transfer.toMemberId, paise: transfer.paise })}
+                    >
+                      <Icon name="arrowUpRight" size={13} />
+                      UPI
+                    </button>
+                  ) : (
+                    <span className="tiny muted">no UPI ID</span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
@@ -428,5 +456,93 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
         </div>
       </div>
     </div>
+  );
+}
+
+function UpiSheet({
+  member,
+  paise,
+  currency,
+  tripName,
+  onClose,
+  onToast,
+}: {
+  member: { id: string; name: string; upiId: string | null };
+  paise: number;
+  currency: string;
+  tripName: string;
+  onClose: () => void;
+  onToast: (message: string | null) => void;
+}) {
+  const [amount, setAmount] = useState((paise / 100).toFixed(2).replace(/\.00$/, ""));
+  const [error, setError] = useState<string | null>(null);
+
+  let paiseNow = 0;
+  try {
+    paiseNow = parsePaise(amount);
+  } catch {
+    paiseNow = 0;
+  }
+  const link = upiLink({
+    vpa: member.upiId ?? "",
+    name: member.name,
+    amountPaise: paiseNow,
+    note: tripName,
+  });
+
+  return (
+    <Sheet open title={`Pay ${member.name}`} onClose={onClose}>
+      <div className="stack">
+        <div className="card upi-card">
+          <p className="eyebrow">UPI ID</p>
+          <p className="mono" style={{ margin: "4px 0 0", fontWeight: 700 }}>{member.upiId}</p>
+          <p className="tiny muted" style={{ marginTop: 6 }}>
+            The amount is filled in for you — change it before you open the app if you are paying something else.
+          </p>
+        </div>
+
+        <Field label="Amount" htmlFor="upi-amount" hint="Edit this to pay a custom amount.">
+          <input
+            id="upi-amount"
+            className="input input-money"
+            inputMode="decimal"
+            value={amount}
+            onChange={(event) => {
+              setAmount(event.target.value);
+              setError(null);
+            }}
+            onBlur={() => {
+              if (!amount.trim()) return;
+              try {
+                parsePaise(amount);
+              } catch {
+                setError("That is not an amount");
+              }
+            }}
+          />
+        </Field>
+
+        {error ? <p className="small" style={{ color: "var(--warn)" }}>{error}</p> : null}
+
+        <a className="btn btn-primary btn-block" href={link} onClick={() => onToast("Opening your UPI app…")}>
+          <Icon name="arrowUpRight" size={15} />
+          Open UPI app{paiseNow > 0 ? ` · ${formatPaise(paiseNow, currency)}` : ""}
+        </a>
+        <button
+          type="button"
+          className="btn btn-block"
+          onClick={async () => {
+            await copyText(member.upiId ?? "");
+            onToast("UPI ID copied");
+          }}
+        >
+          <Icon name="copy" size={14} />
+          Copy UPI ID
+        </button>
+        <p className="tiny muted">
+          On a laptop the UPI link has nothing to open — copy the ID and pay from your phone.
+        </p>
+      </div>
+    </Sheet>
   );
 }

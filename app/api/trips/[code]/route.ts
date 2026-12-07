@@ -12,7 +12,8 @@ export async function GET(req: NextRequest, context: Context) {
     const repo = getRepo();
     const snapshot = await snapshotByCode(repo, code);
     const me = key ? await memberFor(repo, code, key) : null;
-    return withLedger(snapshot, me);
+    const activity = await repo.activity(snapshot.trip.id, 60);
+    return { ...withLedger(snapshot, me), activity };
   });
 }
 

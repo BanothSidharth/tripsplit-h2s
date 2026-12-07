@@ -257,6 +257,17 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
 - **CSV export** of every expense and per-person share.
 - **Close / reopen** with a real lock: closed trips reject writes server-side, not just in the UI.
 - **"Fill equally"** in exact mode, so exact splits are not a typing exercise.
+- **Split by shares** — a third mode beside equal and exact. Give each person a weight (2 : 1 : 1) and
+  the arithmetic uses the same largest-remainder rule, so a weighted split still adds up to the paisa.
+  The sheet previews each person's amount live; "All equal" resets the weights.
+- **Pay by UPI** — each member can save a UPI ID in *Balances*. The settlement card then grows a **UPI**
+  button that opens any UPI app with the payee and the exact amount prefilled; the sheet lets you edit
+  that amount first, so it covers a custom part-payment too. On a laptop, where `upi://` has nothing to
+  open, the same sheet offers the ID to copy instead of pretending to work.
+- **Trip activity** — the clock button in the trip header lists who joined, left, added a stop, logged an
+  expense, or closed the trip, newest first, with a colour per kind.
+- **Installable (PWA)** — web manifest, maskable icons and a service worker. The app shell and fonts are
+  cached for instant repeat opens; `/api` is deliberately never cached, so balances are always live.
 
 ## Checkpoints and branches
 

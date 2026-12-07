@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import type { Member } from "@/lib/types";
 import { formatPaise } from "@/lib/money";
 import { Money } from "./ui";
+import Icon from "./icons";
 import { copyText } from "@/lib/clipboard";
 import type { TabProps } from "./types";
 
@@ -120,6 +121,7 @@ function MemberRow({
   onToast: (message: string | null) => void;
 }) {
   const [leftDay, setLeftDay] = useState(member.leftDay ?? "");
+  const [upiId, setUpiId] = useState(member.upiId ?? "");
   const [busy, setBusy] = useState(false);
   const [joinedTime, setJoinedTime] = useState<string | null>(null);
   const canEdit = isAdmin || isMe;
@@ -146,6 +148,35 @@ function MemberRow({
           {member.leftDay ? ` · left after ${member.leftDay}` : " · still on the trip"}
         </p>
       </div>
+      {canEdit ? (
+        <div className="upi-row">
+          <Icon name="spark" size={13} />
+          <input
+            className="input upi-input"
+            value={upiId}
+            placeholder={isMe ? "your UPI ID (name@bank)" : "UPI ID (optional)"}
+            aria-label={`UPI ID for ${member.name}`}
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            onChange={(event) => setUpiId(event.target.value)}
+            onBlur={async () => {
+              const next = upiId.trim().toLowerCase();
+              if (next === (member.upiId ?? "")) return;
+              setBusy(true);
+              const ok = await mutate(`/members/${member.id}`, {
+                method: "PATCH",
+                body: { upiId: next || null, version: member.version },
+              });
+              setBusy(false);
+              if (ok) onToast(next ? `${member.name} can now be paid by UPI` : `${member.name}'s UPI ID removed`);
+              else setUpiId(member.upiId ?? "");
+            }}
+          />
+          {member.upiId ? <span className="badge badge-accent">UPI</span> : null}
+        </div>
+      ) : null}
+
       {canEdit && !closed ? (
         <div className="row" style={{ gap: 6 }}>
           <input

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ClientError } from "@/lib/client";
 import type { ViewerSnapshot } from "@/lib/types";
-import { Toast } from "@/app/components/ui";
+import { Empty, Sheet, Toast } from "@/app/components/ui";
 import ThemeToggle from "@/app/components/ThemeToggle";
 import RouteTab from "@/app/components/RouteTab";
 import ExpensesTab from "@/app/components/ExpensesTab";
@@ -37,6 +37,7 @@ export default function TripView({ code }: { code: string }) {
   const [missing, setMissing] = useState(false);
   const [tab, setTab] = useState<Tab>("route");
   const [toast, setToast] = useState<string | null>(null);
+  const [showActivity, setShowActivity] = useState(false);
   const [joinName, setJoinName] = useState("");
   const [joining, setJoining] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -202,7 +203,7 @@ export default function TripView({ code }: { code: string }) {
             to them.
           </p>
         </div>
-        <Toast message={toast} onDone={() => setToast(null)} />
+      <Toast message={toast} onDone={() => setToast(null)} />
       </main>
     );
   }
@@ -219,6 +220,14 @@ export default function TripView({ code }: { code: string }) {
             TripSplit
           </Link>
           <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="btn btn-icon btn-ghost"
+              aria-label="Trip activity"
+              onClick={() => setShowActivity(true)}
+            >
+              <Icon name="route" size={16} />
+            </button>
             <ThemeToggle compact />
             <button
               type="button"
@@ -325,6 +334,30 @@ export default function TripView({ code }: { code: string }) {
           {tab === "settle" ? <SettleTab data={data} mutate={mutate} onToast={setToast} /> : null}
         </div>
       </main>
+
+      {showActivity ? (
+        <Sheet open title="Trip activity" onClose={() => setShowActivity(false)}>
+          {(data.activity ?? []).length === 0 ? (
+            <Empty icon="route" title="Nothing yet" body="Every edit, join and expense lands here." />
+          ) : (
+            <div className="stack activity-list">
+              {(data.activity ?? []).map((row) => (
+                <div key={row.id} className="activity-row">
+                  <span className={`activity-dot kind-${row.kind}`} aria-hidden />
+                  <div className="grow">
+                    <p className="small" style={{ fontWeight: 650 }}>
+                      {row.summary}
+                    </p>
+                    <p className="tiny muted">
+                      {row.actorName} · {new Date(row.createdAt).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </Sheet>
+      ) : null}
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>

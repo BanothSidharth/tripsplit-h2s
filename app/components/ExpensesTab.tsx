@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CATEGORIES, type Category, type ExpenseWithLinks, type Member, type SplitMode } from "@/lib/types";
-import { activeOn, splitEqual } from "@/lib/ledger";
+import { activeOn, splitEqual, splitShares } from "@/lib/ledger";
 import { formatPaise, parsePaise } from "@/lib/money";
 import { Empty, Field, Sheet } from "./ui";
 import Icon from "./icons";
@@ -183,6 +183,23 @@ function ExpenseSheet({
   }, []);
 
   const [selected, setSelected] = useState<Set<string>>(initialSelected);
+  const [weights, setWeights] = useState<Record<string, number>>(() => {
+    const map: Record<string, number> = {};
+    if (expense?.splitMode === "shares") {
+      for (const row of expense.participants) {
+        if (row.role === "include") map[row.memberId] = row.weight;
+      }
+    } else {
+      for (const member of members) map[member.id] = 1;
+    }
+    return map;
+  });
+
+  const bumpWeight = (memberId: string, delta: number) =>
+    setWeights((current) => ({
+      ...current,
+      [memberId]: Math.max(0, Math.min(99, (current[memberId] ?? 0) + delta)),
+    }));
   const [exact, setExact] = useState<Record<string, string>>(() => {
     const map: Record<string, string> = {};
     if (expense?.splitMode === "exact") {
@@ -202,11 +219,21 @@ function ExpenseSheet({
   }, [amount]);
 
   const previewShares = useMemo(() => {
-    if (!totalPaise || splitMode !== "equal" || selected.size === 0) return [];
-    const ids = members.filter((member) => selected.has(member.id)).map((member) => member.id);
-    const parts = splitEqual(totalPaise, ids.length);
-    return ids.map((id, index) => ({ id, paise: parts[index] }));
-  }, [totalPaise, splitMode, selected, members]);
+    if (!totalPaise) return [];
+    if (splitMode === "equal") {
+      if (selected.size === 0) return [];
+      const ids = members.filter((member) => selected.has(member.id)).map((member) => member.id);
+      const parts = splitEqual(totalPaise, ids.length);
+      return ids.map((id, index) => ({ id, paise: parts[index] }));
+    }
+    if (splitMode === "shares") {
+      const ids = members.filter((member) => (weights[member.id] ?? 0) > 0).map((member) => member.id);
+      if (!ids.length) return [];
+      const parts = splitShares(totalPaise, ids.map((id) => weights[id]));
+      return ids.map((id, index) => ({ id, paise: parts[index] }));
+    }
+    return [];
+  }, [totalPaise, splitMode, selected, members, weights]);
 
   const exactSum = useMemo(() => {
     return Object.values(exact).reduce((sum, value) => {
@@ -247,6 +274,7 @@ function ExpenseSheet({
       audience,
       participantIds: audience === "auto" ? extras : [...selected],
       exactAmounts: splitMode === "exact" ? exact : undefined,
+      shareWeights: splitMode === "shares" ? weights : undefined,
       isFixed,
       note: note || null,
       version: expense?.version,
@@ -363,6 +391,14 @@ function ExpenseSheet({
             >
               Exact amounts
             </button>
+            <button
+              type="button"
+              className="chip chip-soft"
+              aria-pressed={splitMode === "shares"}
+              onClick={() => setSplitMode("shares")}
+            >
+              Shares
+            </button>
           </div>
         </Field>
 
@@ -447,6 +483,61 @@ function ExpenseSheet({
             </div>
           </Field>
         )}
+
+        {splitMode === "shares" ? (
+          <Field
+            label="Shares"
+            hint="Weights, not money. 2 : 1 : 1 gives the first person twice the share of the others."
+          >
+            <div className="stack" style={{ gap: 6 }}>
+              {members.map((member) => {
+                const weight = weights[member.id] ?? 0;
+                const share = previewShares.find((row) => row.id === member.id)?.paise ?? 0;
+                return (
+                  <div key={member.id} className="share-row">
+                    <span className="small">{member.name}</span>
+                    <div className="row" style={{ gap: 6, alignItems: "center" }}>
+                      {share > 0 ? <span className="tiny muted">{formatPaise(share)}</span> : null}
+                      <button
+                        type="button"
+                        className="btn btn-icon btn-ghost"
+                        aria-label={`Less share for ${member.name}`}
+                        disabled={weight <= 0}
+                        onClick={() => bumpWeight(member.id, -1)}
+                      >
+                        −
+                      </button>
+                      <span className="share-count" aria-label={`${member.name} weight`}>
+                        {weight}
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-icon btn-ghost"
+                        aria-label={`More share for ${member.name}`}
+                        onClick={() => bumpWeight(member.id, 1)}
+                      >
+                        +
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="row" style={{ gap: 8, marginTop: 8 }}>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={() => {
+                  const next: Record<string, number> = {};
+                  for (const member of members) next[member.id] = 1;
+                  setWeights(next);
+                }}
+              >
+                All equal
+              </button>
+            </div>
+          </Field>
+        ) : null}
 
         <Field label="Note" htmlFor="expense-note">
           <input

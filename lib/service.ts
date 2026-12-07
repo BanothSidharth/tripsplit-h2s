@@ -141,12 +141,14 @@ export async function createTrip(repo: Repo, input: CreateTripInput, sessionKey:
     joinedDay: input.startDay,
     joinedAt: new Date().toISOString(),
     leftDay: null,
+    upiId: null,
     role: "admin",
     version: 1,
   };
 
   await repo.insertTrip(trip);
   await repo.insertMember(admin);
+  await logActivity(repo, trip, admin, "trip", `created ${trip.name}`);
 
   const stops: Stop[] = [origin, destination].map((stopName, index) => ({
     id: randomUUID(),
@@ -180,10 +182,12 @@ export async function joinTrip(repo: Repo, code: string, rawName: string, sessio
     joinedDay: today(),
     joinedAt: new Date().toISOString(),
     leftDay: null,
+    upiId: null,
     role: "member",
     version: 1,
   };
   await repo.insertMember(member);
+  await logActivity(repo, trip, member, "member", `${member.name} joined`);
   return { trip, member, rejoined: true };
 }
 
@@ -230,13 +234,64 @@ export async function patchTrip(repo: Repo, code: string, sessionKey: string, pa
     const fresh = await repo.tripById(trip.id);
     throw conflict(fresh?.version ?? trip.version);
   }
-  return (await repo.tripById(trip.id))!;
+  const fresh = (await repo.tripById(trip.id))!;
+  if (patch.status && patch.status !== trip.status) {
+    await logActivity(
+      repo,
+      fresh,
+      member,
+      "settle",
+      patch.status === "closed" ? `${member.name} closed the trip` : `${member.name} reopened the trip`,
+    );
+  } else if (Object.keys(next).length) {
+    await logActivity(repo, fresh, member, "trip", `${member.name} updated the trip details`);
+  }
+  return fresh;
+}
+
+/** One line in the trip's history. Failures here must never break the write itself. */
+async function logActivity(
+  repo: Repo,
+  trip: Trip,
+  actor: Member | null,
+  kind: "trip" | "member" | "stop" | "expense" | "settle",
+  summary: string,
+) {
+  try {
+    await repo.insertActivity({
+      id: randomUUID(),
+      tripId: trip.id,
+      memberId: actor?.id ?? null,
+      actorName: actor?.name ?? "TripSplit",
+      kind,
+      summary,
+      createdAt: new Date().toISOString(),
+    });
+  } catch {
+    // history is a nicety; never let it fail an expense
+  }
+}
+
+export function money(paise: number): string {
+  return `₹${(paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
 }
 
 export interface MemberPatch {
   version?: number;
   name?: string;
   leftDay?: Day | null;
+  /** Their UPI VPA. Empty string clears it. */
+  upiId?: string | null;
+}
+
+const UPI_RE = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
+
+export function cleanUpi(value: unknown): string | null {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  if (!UPI_RE.test(text)) throw badRequest("That does not look like a UPI ID (name@bank)");
+  return text.toLowerCase();
 }
 
 export async function patchMember(repo: Repo, code: string, sessionKey: string, memberId: string, patch: MemberPatch) {
@@ -254,6 +309,7 @@ export async function patchMember(repo: Repo, code: string, sessionKey: string, 
     if (!isSelf) requireAdmin(trip, member);
     next.leftDay = patch.leftDay;
   }
+  if (patch.upiId !== undefined) next.upiId = cleanUpi(patch.upiId);
   if (patch.version !== undefined && patch.version !== target.version) throw conflict(target.version);
   if (!Object.keys(next).length) return target;
 
@@ -261,6 +317,25 @@ export async function patchMember(repo: Repo, code: string, sessionKey: string, 
   if (!updated) {
     const fresh = await repo.memberById(target.id);
     throw conflict(fresh?.version ?? target.version);
+  }
+  if (patch.leftDay !== undefined) {
+    await logActivity(
+      repo,
+      trip,
+      member,
+      "member",
+      patch.leftDay === null
+        ? `${target.name} is back on the trip`
+        : `${target.name} leaves after ${patch.leftDay}`,
+    );
+  } else if (patch.upiId !== undefined) {
+    await logActivity(
+      repo,
+      trip,
+      member,
+      "member",
+      next.upiId ? `${target.name} added a UPI ID` : `${target.name} removed their UPI ID`,
+    );
   }
   return (await repo.memberById(target.id))!;
 }
@@ -281,7 +356,7 @@ function cleanMode(value: unknown): Mode | null {
 }
 
 export async function addStop(repo: Repo, code: string, sessionKey: string, input: StopInput) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const stops = await repo.stops(trip.id);
   const name = cleanName(input.name, "stop name");
@@ -306,6 +381,7 @@ export async function addStop(repo: Repo, code: string, sessionKey: string, inpu
   const ordered = [...stops];
   ordered.splice(afterIndex + 1, 0, stop);
   await repo.reorderStops(trip.id, ordered.map((row) => row.id));
+  await logActivity(repo, trip, member, "stop", `added ${stop.name}`);
   return (await repo.stops(trip.id)).find((row) => row.id === stop.id)!;
 }
 
@@ -319,7 +395,7 @@ export interface StopPatch {
 }
 
 export async function patchStop(repo: Repo, code: string, sessionKey: string, stopId: string, patch: StopPatch) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const stop = (await repo.stops(trip.id)).find((row) => row.id === stopId);
   if (!stop) throw notFound("No such stop");
@@ -338,11 +414,12 @@ export async function patchStop(repo: Repo, code: string, sessionKey: string, st
     const fresh = (await repo.stops(trip.id)).find((row) => row.id === stopId);
     throw conflict(fresh?.version ?? stop.version);
   }
+  await logActivity(repo, trip, member, "stop", `edited ${next.name ?? stop.name}`);
   return (await repo.stops(trip.id)).find((row) => row.id === stopId)!;
 }
 
 export async function deleteStop(repo: Repo, code: string, sessionKey: string, stopId: string) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const stops = await repo.stops(trip.id);
   if (stops.length <= 2) throw badRequest("A route needs at least a start and an end");
@@ -350,11 +427,12 @@ export async function deleteStop(repo: Repo, code: string, sessionKey: string, s
   if (remaining.length === stops.length) throw notFound("No such stop");
   await repo.deleteStop(stopId);
   await repo.reorderStops(trip.id, remaining.map((row) => row.id));
+  await logActivity(repo, trip, member, "stop", `removed a stop`);
   return remaining;
 }
 
 export async function reorderStops(repo: Repo, code: string, sessionKey: string, orderedIds: string[]) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const stops = await repo.stops(trip.id);
   const current = stops.map((row) => row.id).sort().join(",");
@@ -374,6 +452,8 @@ export interface ExpenseInput {
   audience?: Audience;
   participantIds?: string[];
   exactAmounts?: Record<string, string | number>;
+  /** shares-mode weights per member, e.g. { m1: 2, m2: 1 } */
+  shareWeights?: Record<string, string | number>;
   isFixed?: boolean;
   note?: string | null;
 }
@@ -392,7 +472,8 @@ function buildExpensePayload(
   const payer = members.find((member) => member.id === input.paidByMemberId);
   if (!payer) throw badRequest("Who paid? Pick a member of this trip");
 
-  const splitMode: SplitMode = input.splitMode === "exact" ? "exact" : "equal";
+  const splitMode: SplitMode =
+    input.splitMode === "exact" ? "exact" : input.splitMode === "shares" ? "shares" : "equal";
   const known = new Map(members.map((member) => [member.id, member]));
 
   if (splitMode === "exact") {
@@ -427,6 +508,40 @@ function buildExpensePayload(
         expenseId: "",
         memberId: row.memberId,
         paise: row.paise,
+        weight: 1,
+        role: "include" as const,
+      })),
+    };
+  }
+
+  if (splitMode === "shares") {
+    const rows = Object.entries(input.shareWeights ?? {})
+      .map(([memberId, value]) => {
+        if (!known.has(memberId)) throw badRequest("Weighted split includes someone outside the trip");
+        const weight = Math.floor(Number(value));
+        if (!Number.isFinite(weight) || weight < 0) throw badRequest("Weights must be whole numbers");
+        return { memberId, weight };
+      })
+      .filter((row) => row.weight > 0);
+    if (rows.length < 1) throw badRequest("Give at least one person a share");
+    return {
+      payload: {
+        title,
+        category: input.category,
+        totalPaise,
+        occurredOn: input.occurredOn,
+        paidByMemberId: input.paidByMemberId,
+        splitMode,
+        audience: "explicit",
+        isFixed: Boolean(input.isFixed),
+        note: cleanText(input.note),
+      },
+      participants: rows.map((row) => ({
+        id: randomUUID(),
+        expenseId: "",
+        memberId: row.memberId,
+        paise: null,
+        weight: row.weight,
         role: "include" as const,
       })),
     };
@@ -458,13 +573,14 @@ function buildExpensePayload(
       expenseId: "",
       memberId,
       paise: null,
+      weight: 1,
       role: "include" as "include" | "exclude",
     })),
   };
 }
 
 export async function addExpense(repo: Repo, code: string, sessionKey: string, input: ExpenseInput) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const members = await repo.members(trip.id);
   const { payload, participants } = buildExpensePayload(members, input);
@@ -477,6 +593,7 @@ export async function addExpense(repo: Repo, code: string, sessionKey: string, i
     createdAt: new Date().toISOString(),
   };
   await repo.insertExpense(expense, participants.map((row) => ({ ...row, expenseId })));
+  await logActivity(repo, trip, member, "expense", `added ${expense.title} · ${money(expense.totalPaise)}`);
   return (await repo.expenses(trip.id)).find((row) => row.id === expenseId)!;
 }
 
@@ -487,7 +604,7 @@ export async function patchExpense(
   expenseId: string,
   input: ExpenseInput & { version?: number },
 ) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const existing = (await repo.expenses(trip.id)).find((row) => row.id === expenseId);
   if (!existing) throw notFound("No such expense");
@@ -506,15 +623,17 @@ export async function patchExpense(
     const fresh = (await repo.expenses(trip.id)).find((row) => row.id === expenseId);
     throw conflict(fresh?.version ?? existing.version);
   }
+  await logActivity(repo, trip, member, "expense", `edited ${payload.title} · ${money(payload.totalPaise)}`);
   return (await repo.expenses(trip.id)).find((row) => row.id === expenseId)!;
 }
 
 export async function deleteExpense(repo: Repo, code: string, sessionKey: string, expenseId: string) {
-  const { trip } = await requireMember(repo, code, sessionKey);
+  const { trip, member } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const existing = (await repo.expenses(trip.id)).find((row) => row.id === expenseId);
   if (!existing) throw notFound("No such expense");
   await repo.deleteExpense(expenseId);
+  await logActivity(repo, trip, member, "expense", `deleted ${existing.title}`);
 }
 
 /** Clones the PDF's worked example into the caller's own trip, with the caller as admin. */
@@ -562,6 +681,7 @@ export async function cloneDemo(repo: Repo, sessionKey: string, rawName?: string
   }));
 
   await repo.insertSnapshot(trip, members, stops, expenses);
+  await logActivity(repo, trip, members[0] ?? null, "trip", "started from the demo trip");
   return { trip, member: members.find((member) => member.anonKey === sessionKey)! };
 }
 

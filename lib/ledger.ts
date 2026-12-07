@@ -44,6 +44,33 @@ export function splitEqual(totalPaise: number, count: number): number[] {
 }
 
 /**
+ * Split by weight, using the largest remainder so the parts still add up to the total.
+ * A 2:1:1 split of 100 paise gives 50/25/25; of 101 it gives 51/25/25, never 100.99.
+ */
+export function splitShares(totalPaise: number, weights: number[]): number[] {
+  if (!Number.isInteger(totalPaise) || totalPaise < 0) {
+    throw new Error("amount must be a non-negative integer number of paise");
+  }
+  if (weights.length === 0) return [];
+  const clean = weights.map((w) => (Number.isFinite(w) && w > 0 ? Math.floor(w) : 0));
+  const totalWeight = clean.reduce((sum, w) => sum + w, 0);
+  if (totalWeight <= 0) return clean.map(() => 0);
+
+  const exact = clean.map((w) => (totalPaise * w) / totalWeight);
+  const out = exact.map((value) => Math.floor(value));
+  let remainder = totalPaise - out.reduce((sum, value) => sum + value, 0);
+
+  const order = exact
+    .map((value, index) => ({ index, frac: value - Math.floor(value) }))
+    .sort((a, b) => (b.frac === a.frac ? a.index - b.index : b.frac - a.frac));
+
+  for (let i = 0; remainder > 0; i += 1, remainder -= 1) {
+    out[order[i % order.length].index] += 1;
+  }
+  return out;
+}
+
+/**
  * Who shares this expense.
  * - audience "auto": everyone active on the expense day, plus explicit includes, minus explicit excludes.
  * - audience "explicit": exactly the people marked include, whoever they are.
@@ -96,6 +123,18 @@ export function shareMap(
         `exact split for "${expense.title}" adds to ${sum} paise, not ${expense.totalPaise}`,
       );
     }
+    return shares;
+  }
+
+  if (expense.splitMode === "shares") {
+    const weights = participants.map((member) => {
+      const link = expense.participants.find(
+        (row) => row.memberId === member.id && row.role === "include",
+      );
+      return link?.weight ?? 1;
+    });
+    const amounts = splitShares(expense.totalPaise, weights);
+    participants.forEach((member, index) => shares.set(member.id, amounts[index]));
     return shares;
   }
 

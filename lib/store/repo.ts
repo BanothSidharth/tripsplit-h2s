@@ -1,4 +1,4 @@
-import type { Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
+import type { Activity, Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
 
 export type Patch<T> = Partial<Omit<T, "id">>;
 
@@ -33,6 +33,10 @@ export interface Repo {
     expectVersion?: number,
   ): Promise<boolean>;
   deleteExpense(id: string): Promise<void>;
+
+  /** Newest first, capped so a long trip cannot flood the response. */
+  activity(tripId: string, limit?: number): Promise<Activity[]>;
+  insertActivity(activity: Activity): Promise<void>;
 
   /** Used by the demo clone: one transaction, or nothing. */
   insertSnapshot(trip: Trip, members: Member[], stops: Stop[], expenses: ExpenseWithLinks[]): Promise<void>;

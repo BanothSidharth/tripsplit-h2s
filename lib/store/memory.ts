@@ -1,4 +1,4 @@
-import type { Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
+import type { Activity, Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
 import type { Patch, Repo } from "./repo";
 
 /**
@@ -11,6 +11,19 @@ export class MemoryRepo implements Repo {
   private stopRows = new Map<string, Stop>();
   private expenseRows = new Map<string, Expense>();
   private links = new Map<string, ExpenseParticipant[]>();
+  private activityRows: Activity[] = [];
+
+  async activity(tripId: string, limit = 200) {
+    return this.activityRows
+      .filter((row) => row.tripId === tripId)
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .slice(0, limit)
+      .map((row) => structuredClone(row));
+  }
+
+  async insertActivity(activity: Activity) {
+    this.activityRows.push(structuredClone(activity));
+  }
 
   async insertTrip(trip: Trip) {
     this.trips.set(trip.id, structuredClone(trip));

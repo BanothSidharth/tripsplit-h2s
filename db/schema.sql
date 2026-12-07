@@ -72,3 +72,19 @@ create table if not exists expense_participants (
   role text not null default 'include' check (role in ('include', 'exclude'))
 );
 create index if not exists expense_participants_expense on expense_participants (expense_id);
+
+-- added with the extras branch: UPI payouts, weighted splits, activity feed
+alter table trip_members add column if not exists upi_id text;
+alter table expense_participants add column if not exists weight integer not null default 1;
+
+create table if not exists activity (
+  id text primary key,
+  trip_id text not null references trips(id) on delete cascade,
+  member_id text references trip_members(id) on delete set null,
+  actor_name text not null,
+  kind text not null,
+  summary text not null,
+  created_at timestamptz not null default now()
+);
+
+create index if not exists activity_trip_idx on activity (trip_id, created_at desc);

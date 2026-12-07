@@ -52,7 +52,7 @@ export const CATEGORIES: { id: Category; label: string; icon: IconName }[] = [
   { id: "other", label: "Other", icon: "box" },
 ];
 
-export type SplitMode = "equal" | "exact";
+export type SplitMode = "equal" | "exact" | "shares";
 export type Audience = "auto" | "explicit";
 export type Role = "admin" | "member";
 
@@ -81,6 +81,8 @@ export interface Member {
   joinedAt: string;
   /** last day this member is charged; null = still on the trip */
   leftDay: Day | null;
+  /** UPI VPA so the group can pay them without asking; null until they add one */
+  upiId: string | null;
   role: Role;
   version: number;
 }
@@ -121,11 +123,31 @@ export interface ExpenseParticipant {
   memberId: string;
   /** exact-mode amount; null for equal splits and for exclusions */
   paise: number | null;
+  /** shares-mode weight; 1 unless the payer set something else */
+  weight: number;
   role: "include" | "exclude";
 }
 
 export interface ExpenseWithLinks extends Expense {
   participants: ExpenseParticipant[];
+}
+
+export type ActivityKind =
+  | "trip"
+  | "member"
+  | "stop"
+  | "expense"
+  | "settle";
+
+export interface Activity {
+  id: string;
+  tripId: string;
+  /** who did it; null for system events like the demo clone */
+  memberId: string | null;
+  actorName: string;
+  kind: ActivityKind;
+  summary: string;
+  createdAt: string;
 }
 
 export interface Snapshot {
@@ -181,4 +203,6 @@ export interface ViewerSnapshot extends Snapshot {
   me: Member | null;
   serverToday: Day;
   activeToday: string[];
+  /** newest first; empty on older responses */
+  activity?: Activity[];
 }

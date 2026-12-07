@@ -1,5 +1,5 @@
 import postgres from "postgres";
-import type { Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
+import type { Activity, Expense, ExpenseParticipant, ExpenseWithLinks, Member, Stop, Trip } from "../types";
 import type { Patch, Repo } from "./repo";
 
 /**
@@ -209,6 +209,15 @@ export class PgRepo implements Repo {
   async deleteExpense(id: string) {
     await db()`delete from expense_participants where expense_id = ${id}`;
     await db()`delete from expenses where id = ${id}`;
+  }
+
+  async activity(tripId: string, limit = 200) {
+    const rows = await db()`select * from activity where trip_id = ${tripId} order by created_at desc limit ${limit}`;
+    return rows.map((row) => camelRow<Activity>(row));
+  }
+
+  async insertActivity(activity: Activity) {
+    await db()`insert into activity ${db()(snakeRow(activity as unknown as Row))}`;
   }
 
   async insertSnapshot(trip: Trip, members: Member[], stops: Stop[], expenses: ExpenseWithLinks[]) {

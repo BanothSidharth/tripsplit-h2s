@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { buildLedger, splitEqual, type Ledger } from "../lib/ledger";
+import { buildLedger, splitEqual, splitShares, type Ledger } from "../lib/ledger";
 import { buildDemo } from "../lib/seed";
 import type { Category, ExpenseWithLinks, Member, Snapshot } from "../lib/types";
 import { formatPaise, parsePaise } from "../lib/money";
@@ -8,7 +8,7 @@ import { formatPaise, parsePaise } from "../lib/money";
 const TRIP_ID = "t1";
 
 function member(id: string, name: string, joinedDay: string, leftDay: string | null = null): Member {
-  return { id, tripId: TRIP_ID, name, anonKey: id, joinedDay, joinedAt: `${joinedDay}T09:00:00.000Z`, leftDay, role: "member", version: 1 };
+  return { id, tripId: TRIP_ID, name, anonKey: id, joinedDay, joinedAt: `${joinedDay}T09:00:00.000Z`, leftDay, upiId: null, role: "member", version: 1 };
 }
 
 let counter = 0;
@@ -17,7 +17,7 @@ function expense(
   totalPaise: number,
   occurredOn: string,
   options: Partial<ExpenseWithLinks> & {
-    include?: { memberId: string; paise?: number }[];
+    include?: { memberId: string; paise?: number; weight?: number }[];
     exclude?: string[];
     category?: Category;
   } = {},
@@ -30,6 +30,7 @@ function expense(
       expenseId: id,
       memberId: row.memberId,
       paise: row.paise ?? null,
+      weight: row.weight ?? 1,
       role: "include" as const,
     })),
     ...(options.exclude ?? []).map((memberId, index) => ({
@@ -37,6 +38,7 @@ function expense(
       expenseId: id,
       memberId,
       paise: null,
+      weight: 1,
       role: "exclude" as const,
     })),
   ];
@@ -211,6 +213,42 @@ describe("Section 5 edge cases", () => {
       include: [{ memberId: "m_aman", paise: 4_000 }, { memberId: "m_riya", paise: 5_000 }],
     });
     assert.throws(() => buildLedger(snapshot([aman, riya], [bad])), /adds to 9000/);
+  });
+
+  it("splits by weight without losing a paisa", () => {
+    assert.deepEqual(splitShares(10_000, [2, 1, 1]), [5_000, 2_500, 2_500]);
+    assert.deepEqual(splitShares(10_001, [2, 1, 1]), [5_001, 2_500, 2_500]);
+    assert.deepEqual(splitShares(1_000, [3, 2]), [600, 400]);
+    assert.deepEqual(splitShares(100, [1, 1, 1]), [34, 33, 33]);
+    assert.deepEqual(splitShares(0, [5, 5]), [0, 0]);
+    assert.deepEqual(splitShares(500, [0, 0]), [0, 0]);
+
+    for (let total = 1; total < 400; total += 7) {
+      const weights = [1, 2, 3, 5, 7];
+      const parts = splitShares(total, weights);
+      assert.equal(parts.reduce((sum, value) => sum + value, 0), total, `total ${total}`);
+      assert.equal(parts.every((value) => value >= 0), true);
+    }
+  });
+
+  it("charges a weighted expense in proportion on the ledger", () => {
+    const aman = member("m_aman", "Aman", "2026-11-01");
+    const riya = member("m_riya", "Riya", "2026-11-01");
+    const karan = member("m_karan", "Karan", "2026-11-01");
+    const weighted = expense("m_aman", 90_000, "2026-11-02", {
+      splitMode: "shares",
+      include: [
+        { memberId: "m_aman", weight: 2 },
+        { memberId: "m_riya", weight: 1 },
+        { memberId: "m_karan", weight: 1 },
+      ],
+    });
+    const ledger = buildLedger(snapshot([aman, riya, karan], [weighted]));
+    assert.equal(person(ledger, "m_aman").consumedPaise, 45_000);
+    assert.equal(person(ledger, "m_riya").consumedPaise, 22_500);
+    assert.equal(person(ledger, "m_karan").consumedPaise, 22_500);
+    assert.equal(ledger.totalPaise, 90_000);
+    assert.equal(ledger.people.reduce((sum, row) => sum + row.netPaise, 0), 0);
   });
 
   it("keeps the demo trip balanced and settles it in three transfers", () => {
