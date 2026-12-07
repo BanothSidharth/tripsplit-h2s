@@ -1,0 +1,1 @@
+Log an expense in seconds: who paid, who shared it, equal or exact.

@@ -88,6 +88,12 @@ async function main() {
   );
 
   let snapshot = (await admin.call(`/api/trips/${code}`)).data;
+  check(
+    "dates",
+    "trip dates are calendar days, not timestamps",
+    /^\d{4}-\d{2}-\d{2}$/.test(snapshot.trip.startDay),
+    snapshot.trip.startDay,
+  );
   const ids: Record<string, string> = {};
   for (const member of snapshot.members) ids[member.name] = member.id;
 

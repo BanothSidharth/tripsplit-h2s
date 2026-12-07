@@ -38,6 +38,18 @@ export function db(): postgres.Sql {
       ssl: isLocal || process.env.DATABASE_SSL === "false" ? false : "require",
       max: 5,
       idle_timeout: 20,
+      // `date` would otherwise come back as a JS Date and serialise as
+      // "2026-12-03T00:00:00.000Z" — which breaks <input type="date"> and every
+      // day-string comparison in the ledger. Keep the calendar day as text.
+      types: {
+        date: { to: 1082, from: [1082], serialize: (value: string) => value, parse: (value: string) => value },
+        timestamptz: {
+          to: 1184,
+          from: [1184],
+          serialize: (value: string) => value,
+          parse: (value: string) => new Date(value).toISOString(),
+        },
+      },
     });
   }
   return client;
