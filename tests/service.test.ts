@@ -116,6 +116,21 @@ describe("route editing (Section 5, rows 8 and 9)", () => {
   });
 });
 
+describe("home page trip list", () => {
+  it("lists only the trips this session actually belongs to", async () => {
+    const { repo, code } = await freshTrip();
+    const mine = await repo.tripsBySession(ADMIN);
+    const riyas = await repo.tripsBySession(RIYA);
+    const strangers = await repo.tripsBySession("session-nobody");
+
+    assert.equal(mine.length, 1);
+    assert.equal(mine[0].code, code);
+    assert.equal(riyas.length, 1);
+    assert.equal(riyas[0].code, code);
+    assert.equal(strangers.length, 0);
+  });
+});
+
 describe("membership windows", () => {
   it("does not charge a member for days after they left", async () => {
     const { repo, code } = await freshTrip();

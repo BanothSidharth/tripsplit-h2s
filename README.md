@@ -130,7 +130,9 @@ The grading note says trip members will use phones, so the phone is the target:
 - **Notched screens.** `viewport-fit=cover` and `env(safe-area-inset-*)` padding on the page, the
   sticky tabs, the sheet and the toast.
 - **Sheets stay full width.** The bottom sheet is portalled to `<body>`, so an animated ancestor can
-  never become its containing block and quietly shrink it to the page padding.
+  never become its containing block and quietly shrink it to the page padding. For the same reason the
+  stacking rule only lifts `main` / `.app` — never every body child, which would strip `position:
+  fixed` from the portalled sheet, toast and confetti.
 - **Native pickers follow the theme.** Date inputs use `color-scheme`, so the picker doesn't flash white
   in dark mode.
 - Everything animates with transforms/opacity only and stops dead under `prefers-reduced-motion`.
@@ -233,6 +235,8 @@ table directly, plus one test per numbered 4.x requirement (35 tests total):
   insecure LAN previews, where `navigator.clipboard` does not exist.
 - **Trip settings** — the admin can rename the trip or move its dates, with the same version guard.
 - **Avatar stack** in the trip header so you can see who is in without opening Balances.
+- **Your trips** on the home page: every trip this browser belongs to, newest first, one tap to
+  return. Scoped to the guest session, so a stranger's browser sees nothing.
 - **Animated category donut** with a legend and percentages, animating in on mount.
 - **Floating add button** on the expenses tab, sized and placed for a thumb.
 - **Press-and-pay feedback**: staggered card reveals, headline mask reveal, aurora background, sliding

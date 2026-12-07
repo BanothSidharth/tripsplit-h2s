@@ -58,6 +58,25 @@ export class PgRepo implements Repo {
     return rows[0] ? camelRow<Trip>(rows[0]) : null;
   }
 
+  async tripsBySession(anonKey: string) {
+    if (!anonKey) return [];
+    const rows = await db()`select t.* from trips t
+      join trip_members m on m.trip_id = t.id
+      where m.anon_key = ${anonKey}
+      order by t.created_at desc
+      limit 30`;
+    const seen = new Set<string>();
+    const trips: Trip[] = [];
+    for (const row of rows) {
+      const trip = camelRow<Trip>(row);
+      if (!seen.has(trip.id)) {
+        seen.add(trip.id);
+        trips.push(trip);
+      }
+    }
+    return trips;
+  }
+
   async updateTrip(id: string, patch: Patch<Trip>, expectVersion?: number) {
     const row = snakeRow(patch as unknown as Row);
     if (!Object.keys(row).length) return false;

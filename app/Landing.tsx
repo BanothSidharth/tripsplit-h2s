@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/client";
 import { Field } from "./components/ui";
@@ -8,6 +9,18 @@ import ThemeToggle from "./components/ThemeToggle";
 import Tilt from "./components/Tilt";
 import Icon from "./components/icons";
 import ScrollScene from "./components/ScrollScene";
+
+interface TripSummary {
+  code: string;
+  name: string;
+  origin: string;
+  destination: string;
+  startDay: string;
+  endDay: string;
+  status: "open" | "closed";
+  currency: string;
+  members: number;
+}
 
 function isoDay(offset: number): string {
   const now = new Date();
@@ -30,10 +43,17 @@ export default function Landing() {
 
   const [joinCode, setJoinCode] = useState("");
   const [joinName, setJoinName] = useState("");
+  const [myTrips, setMyTrips] = useState<TripSummary[]>([]);
 
   useEffect(() => {
     setStartDay(isoDay(7));
     setEndDay(isoDay(12));
+  }, []);
+
+  useEffect(() => {
+    api<{ trips: TripSummary[] }>("/api/trips")
+      .then((result) => setMyTrips(result.trips ?? []))
+      .catch(() => setMyTrips([]));
   }, []);
 
   async function createTrip(event: React.FormEvent) {
@@ -155,6 +175,44 @@ export default function Landing() {
           </aside>
         </section>
 
+        {myTrips.length > 0 ? (
+          <section className="card rise" style={{ marginTop: 28 }}>
+            <div className="row-between">
+              <div>
+                <p className="eyebrow">Continue</p>
+                <h2 style={{ marginTop: 6 }}>Your trips</h2>
+              </div>
+              <span className="badge">
+                {myTrips.length} {myTrips.length === 1 ? "trip" : "trips"}
+              </span>
+            </div>
+            <div className="list" style={{ marginTop: 14 }}>
+              {myTrips.map((trip) => (
+                <Link key={trip.code} href={`/t/${trip.code}`} className="trip-row">
+                  <span className={`tile ${trip.status === "open" ? "" : "other"}`} aria-hidden>
+                    <Icon name="route" size={20} />
+                  </span>
+                  <div className="grow">
+                    <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                      <b style={{ fontFamily: "var(--font-display)", fontSize: 17, letterSpacing: "-0.02em" }}>
+                        {trip.name}
+                      </b>
+                      <span className={`badge ${trip.status === "open" ? "badge-accent" : ""}`}>
+                        {trip.status === "open" ? "Open" : "Closed"}
+                      </span>
+                    </div>
+                    <p className="tiny muted">
+                      {trip.origin} → {trip.destination} · {trip.startDay} → {trip.endDay} · {trip.members}{" "}
+                      {trip.members === 1 ? "traveller" : "travellers"}
+                    </p>
+                  </div>
+                  <Icon name="right" size={16} />
+                </Link>
+              ))}
+            </div>
+          </section>
+        ) : null}
+
         {error ? (
           <div
             className="card"
@@ -168,7 +226,7 @@ export default function Landing() {
         ) : null}
 
         <div className="grid-2 stagger" style={{ marginTop: 34 }}>
-          <Tilt strength={6}>
+          <Tilt strength={9}>
             <section className="card card-3d" id="start" style={{ scrollMarginTop: 20 }}>
               <p className="eyebrow">New trip</p>
               <h2 style={{ margin: "8px 0 4px" }}>Start a trip</h2>
@@ -291,7 +349,7 @@ export default function Landing() {
             </section>
           </Tilt>
 
-          <Tilt strength={6}>
+          <Tilt strength={9}>
             <section className="card card-3d" id="join" style={{ scrollMarginTop: 20 }}>
               <p className="eyebrow">Invitation</p>
               <h2 style={{ margin: "8px 0 4px" }}>Join a trip</h2>

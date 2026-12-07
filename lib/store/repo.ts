@@ -6,6 +6,8 @@ export interface Repo {
   insertTrip(trip: Trip): Promise<void>;
   tripByCode(code: string): Promise<Trip | null>;
   tripById(id: string): Promise<Trip | null>;
+  /** Every trip this guest session is a member of, newest first. */
+  tripsBySession(anonKey: string): Promise<Trip[]>;
   /** Returns false when `expectVersion` no longer matches, which the caller turns into a 409. */
   updateTrip(id: string, patch: Patch<Trip>, expectVersion?: number): Promise<boolean>;
 

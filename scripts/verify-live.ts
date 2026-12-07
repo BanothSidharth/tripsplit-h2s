@@ -69,6 +69,14 @@ async function main() {
   const code = created.data.code as string;
   if (!code) return finish();
 
+  // home page list: the trip we just made has to be findable again from the session
+  const listed = await admin.call("/api/trips");
+  const codes = (listed.data.trips ?? []).map((trip: any) => trip.code);
+  check("home", "session trip list includes the new trip", codes.includes(code), `${codes.length} trip(s)`);
+
+  const anonymous = await new Client().call("/api/trips");
+  check("home", "a stranger's session sees no trips", (anonymous.data.trips ?? []).length === 0);
+
   // 4.1.2 / 4.1.3 join by code
   const joined = await riya.call(`/api/trips/${code}/join`, "POST", { name: "Riya" });
   check("4.1.2", "join via share code", joined.status === 200 && joined.data.member?.name === "Riya");

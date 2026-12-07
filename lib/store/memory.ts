@@ -26,6 +26,17 @@ export class MemoryRepo implements Repo {
     return found ? structuredClone(found) : null;
   }
 
+  async tripsBySession(anonKey: string) {
+    if (!anonKey) return [];
+    const tripIds = new Set(
+      [...this.memberRows.values()].filter((member) => member.anonKey === anonKey).map((member) => member.tripId),
+    );
+    return [...this.trips.values()]
+      .filter((trip) => tripIds.has(trip.id))
+      .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1))
+      .map((trip) => structuredClone(trip));
+  }
+
   async updateTrip(id: string, patch: Patch<Trip>, expectVersion?: number) {
     return this.patchRow(this.trips, id, patch, expectVersion);
   }
