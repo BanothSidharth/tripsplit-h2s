@@ -69,6 +69,8 @@ export interface Trip {
   currency: string;
   status: "open" | "closed";
   adminMemberId: string;
+  /** a sandbox copy made by "Try the demo trip" — the UI offers a way out of it */
+  isDemo?: boolean;
   version: number;
   createdAt: string;
 }

@@ -197,6 +197,10 @@ describe("joining twice with a PIN", () => {
     // and it really is the way back in
     const back = await service.joinTrip(repo, demo.trip.code, demo.member.name, "device-new", "1234");
     assert.equal(back.member.id, demo.member.id);
+
+    // the sandbox is labelled, and its members can be paid
+    assert.equal(snapshot.trip.isDemo, true);
+    assert.equal(snapshot.members.every((m) => m.upiId === "example@upi"), true);
   });
 
   it("refuses the name when the PIN is wrong", async () => {

@@ -74,6 +74,7 @@ create table if not exists expense_participants (
 create index if not exists expense_participants_expense on expense_participants (expense_id);
 
 -- added with the extras branch: UPI payouts, weighted splits, activity feed
+alter table trips add column if not exists is_demo boolean not null default false;
 alter table trip_members add column if not exists upi_id text;
 alter table trip_members add column if not exists pin_hash text;
 alter table trip_members add column if not exists pin_sealed text;

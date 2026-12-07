@@ -2979,3 +2979,51 @@ h3 {
     opacity: 0.55;
   }
 }
+
+/* ============================================================ demo trip bar */
+
+.demo-bar {
+  background: linear-gradient(100deg, color-mix(in srgb, var(--accent) 14%, var(--surface)), color-mix(in srgb, var(--rose) 12%, var(--surface)));
+  border-bottom: 1px solid var(--line);
+}
+
+.demo-bar-inner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  padding-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.demo-pill {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.demo-note {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.demo-cta {
+  flex: 0 0 auto;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+@media (max-width: 430px) {
+  .demo-note {
+    display: none;
+  }
+
+  .demo-cta {
+    margin-left: auto;
+  }
+}
