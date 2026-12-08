@@ -1,105 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { CATEGORIES } from "@/lib/types";
-import { formatPaise, parsePaise } from "@/lib/money";
-import { upiLink } from "@/lib/upi";
+import { formatPaise } from "@/lib/money";
 import { Confetti, CountUp, Field, Money, Sheet } from "./ui";
 import Icon from "./icons";
 import { copyText } from "@/lib/clipboard";
 import type { TabProps } from "./types";
-
-function Bars({
-  items,
-  alt = false,
-  currency = "INR",
-}: {
-  items: { label: string; paise: number }[];
-  alt?: boolean;
-  currency?: string;
-}) {
-  const max = Math.max(...items.map((item) => item.paise), 1);
-  return (
-    <div className="stack" style={{ gap: 8 }}>
-      {items.map((item) => (
-        <div className="bar-row" key={item.label}>
-          <span className="truncate">{item.label}</span>
-          <span className="bar-track">
-            <span
-              className={`bar-fill ${alt ? "alt" : ""}`}
-              style={{ width: `${Math.max(3, Math.round((item.paise / max) * 100))}%` }}
-            />
-          </span>
-          <span className="money tiny" style={{ textAlign: "right" }}>
-            {formatPaise(item.paise, currency)}
-          </span>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function Donut({
-  items,
-  total,
-  currency,
-}: {
-  items: { label: string; paise: number; colour: string }[];
-  total: number;
-  currency: string;
-}) {
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    const timer = setTimeout(() => setReady(true), 120);
-    return () => clearTimeout(timer);
-  }, []);
-
-  const radius = 52;
-  const stroke = 16;
-  const circumference = 2 * Math.PI * radius;
-  let cursor = 0;
-
-  return (
-    <div className="donut-wrap">
-      <div className="donut">
-        <svg viewBox="0 0 132 132" role="img" aria-label="Spending by category">
-          <circle cx="66" cy="66" r={radius} fill="none" stroke="var(--surface-2)" strokeWidth={stroke} />
-          {items.map((item) => {
-            const length = total > 0 ? (item.paise / total) * circumference : 0;
-            const offset = cursor;
-            cursor += length;
-            return (
-              <circle
-                key={item.label}
-                cx="66"
-                cy="66"
-                r={radius}
-                fill="none"
-                stroke={item.colour}
-                strokeWidth={stroke}
-                strokeDasharray={ready ? `${Math.max(length - 2.5, 0)} ${circumference}` : `0 ${circumference}`}
-                strokeDashoffset={-offset}
-              />
-            );
-          })}
-        </svg>
-        <div className="donut-centre">
-          <b>{formatPaise(total, currency)}</b>
-          <small>total</small>
-        </div>
-      </div>
-      <div className="legend">
-        {items.map((item) => (
-          <div className="legend-row" key={item.label}>
-            <span className="legend-dot" style={{ background: item.colour }} aria-hidden />
-            <span>{item.label}</span>
-            <b>{Math.round((item.paise / Math.max(total, 1)) * 100)}%</b>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
+import { Bars, Donut } from "./settle/Charts";
+import { UpiSheet } from "./settle/UpiSheet";
 
 function TripSettings({
   data,
@@ -458,93 +367,5 @@ export default function SettleTab({ data, mutate, onToast }: TabProps) {
         </div>
       </div>
     </div>
-  );
-}
-
-function UpiSheet({
-  member,
-  paise,
-  currency,
-  tripName,
-  onClose,
-  onToast,
-}: {
-  member: { id: string; name: string; upiId: string | null };
-  paise: number;
-  currency: string;
-  tripName: string;
-  onClose: () => void;
-  onToast: (message: string | null) => void;
-}) {
-  const [amount, setAmount] = useState((paise / 100).toFixed(2).replace(/\.00$/, ""));
-  const [error, setError] = useState<string | null>(null);
-
-  let paiseNow = 0;
-  try {
-    paiseNow = parsePaise(amount);
-  } catch {
-    paiseNow = 0;
-  }
-  const link = upiLink({
-    vpa: member.upiId ?? "",
-    name: member.name,
-    amountPaise: paiseNow,
-    note: tripName,
-  });
-
-  return (
-    <Sheet open title={`Pay ${member.name}`} onClose={onClose}>
-      <div className="stack">
-        <div className="card upi-card">
-          <p className="eyebrow">UPI ID</p>
-          <p className="mono" style={{ margin: "4px 0 0", fontWeight: 700 }}>{member.upiId}</p>
-          <p className="tiny muted" style={{ marginTop: 6 }}>
-            The amount is filled in for you — change it before you open the app if you are paying something else.
-          </p>
-        </div>
-
-        <Field label="Amount" htmlFor="upi-amount" hint="Edit this to pay a custom amount.">
-          <input
-            id="upi-amount"
-            className="input input-money"
-            inputMode="decimal"
-            value={amount}
-            onChange={(event) => {
-              setAmount(event.target.value);
-              setError(null);
-            }}
-            onBlur={() => {
-              if (!amount.trim()) return;
-              try {
-                parsePaise(amount);
-              } catch {
-                setError("That is not an amount");
-              }
-            }}
-          />
-        </Field>
-
-        {error ? <p className="small" style={{ color: "var(--warn)" }}>{error}</p> : null}
-
-        <a className="btn btn-primary btn-block" href={link} onClick={() => onToast("Opening your UPI app…")}>
-          <Icon name="arrowUpRight" size={15} />
-          Open UPI app{paiseNow > 0 ? ` · ${formatPaise(paiseNow, currency)}` : ""}
-        </a>
-        <button
-          type="button"
-          className="btn btn-block"
-          onClick={async () => {
-            await copyText(member.upiId ?? "");
-            onToast("UPI ID copied");
-          }}
-        >
-          <Icon name="copy" size={14} />
-          Copy UPI ID
-        </button>
-        <p className="tiny muted">
-          On a laptop the UPI link has nothing to open — copy the ID and pay from your phone.
-        </p>
-      </div>
-    </Sheet>
   );
 }

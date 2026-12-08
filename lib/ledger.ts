@@ -26,7 +26,7 @@ export function activeOn(member: Member, day: Day): boolean {
 }
 
 /** Stable order used for the rounding remainder, so every client agrees to the paisa. */
-export function bySeniority(a: Member, b: Member): number {
+function bySeniority(a: Member, b: Member): number {
   if (a.joinedDay !== b.joinedDay) return a.joinedDay < b.joinedDay ? -1 : 1;
   if (a.name !== b.name) return a.name < b.name ? -1 : 1;
   return a.id < b.id ? -1 : 1;
@@ -75,7 +75,7 @@ export function splitShares(totalPaise: number, weights: number[]): number[] {
  * - audience "auto": everyone active on the expense day, plus explicit includes, minus explicit excludes.
  * - audience "explicit": exactly the people marked include, whoever they are.
  */
-export function resolveParticipants(
+function resolveParticipants(
   expense: ExpenseWithLinks,
   members: Member[],
 ): Member[] {
@@ -103,7 +103,7 @@ export function resolveParticipants(
   return [...chosen.values()].sort(bySeniority);
 }
 
-export function shareMap(
+function shareMap(
   expense: ExpenseWithLinks,
   members: Member[],
 ): Map<string, number> {
@@ -175,7 +175,7 @@ export function settle(net: Map<string, number>): { from: string; to: string; pa
 }
 
 export function buildLedger(snapshot: Snapshot): Ledger {
-  const { trip, members, expenses } = snapshot;
+  const { members, expenses } = snapshot;
   const paid = new Map<string, number>();
   const consumed = new Map<string, number>();
   for (const member of members) {
@@ -277,6 +277,3 @@ export function buildLedger(snapshot: Snapshot): Ledger {
 }
 
 /** Everyone who owes or is owed money, for the balances tab. */
-export function balancesOf(ledger: Ledger): PersonLedger[] {
-  return ledger.people.filter((p) => p.paidPaise !== 0 || p.consumedPaise !== 0);
-}

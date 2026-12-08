@@ -20,10 +20,15 @@ function camelRow<T>(row: Row): T {
   return out as T;
 }
 
-function snakeRow(row: Row): Row {
+function snakeRow<T extends object>(row: T): Row {
   const out: Row = {};
   for (const [key, value] of Object.entries(row)) if (value !== undefined) out[toSnake(key)] = value;
   return out;
+}
+
+/** Snake-cases a list and keeps every row's columns identical — see `alignedRows`. */
+function snakeRows<T extends object>(rows: T[]): Row[] {
+  return alignedRows(rows.map((row) => snakeRow(row)));
 }
 
 /**
@@ -74,7 +79,7 @@ export function db(): postgres.Sql {
 
 export class PgRepo implements Repo {
   async insertTrip(trip: Trip) {
-    await db()`insert into trips ${db()(snakeRow(trip as unknown as Row))}`;
+    await db()`insert into trips ${db()(snakeRow(trip))}`;
   }
 
   async tripByCode(code: string) {
@@ -107,7 +112,7 @@ export class PgRepo implements Repo {
   }
 
   async updateTrip(id: string, patch: Patch<Trip>, expectVersion?: number) {
-    const row = snakeRow(patch as unknown as Row);
+    const row = snakeRow(patch);
     if (!Object.keys(row).length) return false;
     const rows = expectVersion === undefined
       ? await db()`update trips set ${db()(row)} where id = ${id} returning id`
@@ -134,11 +139,11 @@ export class PgRepo implements Repo {
   }
 
   async insertMember(member: Member) {
-    await db()`insert into trip_members ${db()(snakeRow(member as unknown as Row))}`;
+    await db()`insert into trip_members ${db()(snakeRow(member))}`;
   }
 
   async updateMember(id: string, patch: Patch<Member>, expectVersion?: number) {
-    const row = snakeRow(patch as unknown as Row);
+    const row = snakeRow(patch);
     if (!Object.keys(row).length) return false;
     const rows = expectVersion === undefined
       ? await db()`update trip_members set ${db()(row)} where id = ${id} returning id`
@@ -152,11 +157,11 @@ export class PgRepo implements Repo {
   }
 
   async insertStop(stop: Stop) {
-    await db()`insert into stops ${db()(snakeRow(stop as unknown as Row))}`;
+    await db()`insert into stops ${db()(snakeRow(stop))}`;
   }
 
   async updateStop(id: string, patch: Patch<Stop>, expectVersion?: number) {
-    const row = snakeRow(patch as unknown as Row);
+    const row = snakeRow(patch);
     if (!Object.keys(row).length) return false;
     const rows = expectVersion === undefined
       ? await db()`update stops set ${db()(row)} where id = ${id} returning id`
@@ -197,9 +202,9 @@ export class PgRepo implements Repo {
 
   async insertExpense(expense: Expense, participants: ExpenseParticipant[]) {
     await db().begin(async (tx) => {
-      await tx`insert into expenses ${tx(snakeRow(expense as unknown as Row))}`;
+      await tx`insert into expenses ${tx(snakeRow(expense))}`;
       if (participants.length) {
-        await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
+        await tx`insert into expense_participants ${tx(snakeRows(participants))}`;
       }
     });
   }
@@ -210,7 +215,7 @@ export class PgRepo implements Repo {
     participants: ExpenseParticipant[] | null,
     expectVersion?: number,
   ) {
-    const row = snakeRow(patch as unknown as Row);
+    const row = snakeRow(patch);
     return db().begin(async (tx) => {
       const rows = expectVersion === undefined
         ? await tx`update expenses set ${tx(row)} where id = ${id} returning id`
@@ -219,7 +224,7 @@ export class PgRepo implements Repo {
       if (participants) {
         await tx`delete from expense_participants where expense_id = ${id}`;
         if (participants.length) {
-          await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
+          await tx`insert into expense_participants ${tx(snakeRows(participants))}`;
         }
       }
       return true;
@@ -241,19 +246,19 @@ export class PgRepo implements Repo {
   }
 
   async insertActivity(activity: Activity) {
-    await db()`insert into activity ${db()(snakeRow(activity as unknown as Row))}`;
+    await db()`insert into activity ${db()(snakeRow(activity))}`;
   }
 
   async insertSnapshot(trip: Trip, members: Member[], stops: Stop[], expenses: ExpenseWithLinks[]) {
     await db().begin(async (tx) => {
-      await tx`insert into trips ${tx(snakeRow(trip as unknown as Row))}`;
-      if (members.length) await tx`insert into trip_members ${tx(alignedRows(members.map((m) => snakeRow(m as unknown as Row))))}`;
-      if (stops.length) await tx`insert into stops ${tx(alignedRows(stops.map((s) => snakeRow(s as unknown as Row))))}`;
+      await tx`insert into trips ${tx(snakeRow(trip))}`;
+      if (members.length) await tx`insert into trip_members ${tx(snakeRows(members))}`;
+      if (stops.length) await tx`insert into stops ${tx(snakeRows(stops))}`;
       for (const expense of expenses) {
         const { participants, ...rest } = expense;
-        await tx`insert into expenses ${tx(snakeRow(rest as unknown as Row))}`;
+        await tx`insert into expenses ${tx(snakeRow(rest))}`;
         if (participants.length) {
-          await tx`insert into expense_participants ${tx(alignedRows(participants.map((p) => snakeRow(p as unknown as Row))))}`;
+          await tx`insert into expense_participants ${tx(snakeRows(participants))}`;
         }
       }
     });

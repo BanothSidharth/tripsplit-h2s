@@ -11,14 +11,3 @@ export function addDays(day: Day, delta: number): Day {
   return date.toISOString().slice(0, 10);
 }
 
-export function daysBetween(from: Day, to: Day): number {
-  const a = new Date(`${from}T00:00:00Z`).getTime();
-  const b = new Date(`${to}T00:00:00Z`).getTime();
-  return Math.round((b - a) / 86_400_000);
-}
-
-export function shortDay(day: Day): string {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-}

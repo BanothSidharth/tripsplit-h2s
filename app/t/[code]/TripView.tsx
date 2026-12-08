@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { api, ClientError } from "@/lib/client";
 import type { ViewerSnapshot } from "@/lib/types";
-import { Empty, Sheet, Toast } from "@/app/components/ui";
-import QrCode from "@/app/components/QrCode";
+import { Toast } from "@/app/components/ui";
+import QrPanel from "./panels/QrPanel";
+import AccountPanel from "./panels/AccountPanel";
+import ActivityPanel from "./panels/ActivityPanel";
 import ThemeToggle from "@/app/components/ThemeToggle";
 import RouteTab from "@/app/components/RouteTab";
 import ExpensesTab from "@/app/components/ExpensesTab";
@@ -42,9 +44,6 @@ export default function TripView({ code }: { code: string }) {
   const [showAccount, setShowAccount] = useState(false);
   const [showQr, setShowQr] = useState(false);
   const [tripUrl, setTripUrl] = useState("");
-  const [switchName, setSwitchName] = useState("");
-  const [switchPin, setSwitchPin] = useState("");
-  const [switching, setSwitching] = useState(false);
   const [joinName, setJoinName] = useState("");
   const [joinPin, setJoinPin] = useState("");
   const [joining, setJoining] = useState(false);
@@ -398,136 +397,36 @@ export default function TripView({ code }: { code: string }) {
       </main>
 
       {showQr ? (
-        <Sheet open title="Scan to join" onClose={() => setShowQr(false)}>
-          <div className="stack" style={{ alignItems: "center", textAlign: "center" }}>
-            <QrCode value={tripUrl} />
-            <p className="small" style={{ marginTop: 4 }}>
-              Point a phone camera at this and the trip opens with the join screen.
-            </p>
-            <p className="tiny muted mono" style={{ wordBreak: "break-all" }}>
-              {tripUrl}
-            </p>
-            <div className="row" style={{ gap: 8 }}>
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={async () => {
-                  const ok = await copyText(tripUrl);
-                  setToast(ok ? "Invite link copied" : "Copy failed — select the link above");
-                }}
-              >
-                <Icon name="copy" size={14} />
-                Copy link
-              </button>
-              <button type="button" className="btn" onClick={() => setShowQr(false)}>
-                Done
-              </button>
-            </div>
-            <p className="tiny muted">
-              Join code <strong>{data.trip.code}</strong> works without the link.
-            </p>
-          </div>
-        </Sheet>
+        <QrPanel url={tripUrl} code={data.trip.code} onClose={() => setShowQr(false)} onToast={setToast} />
       ) : null}
 
       {showAccount ? (
-        <Sheet open title="You" onClose={() => setShowAccount(false)}>
-          <div className="stack">
-            <p className="small">
-              Signed in as <strong>{data.me?.name}</strong>
-              {data.me?.role === "admin" ? " · admin" : ""}
-            </p>
-
-            <div className="card" style={{ padding: 14 }}>
-              <p className="eyebrow">Switch user</p>
-              <p className="tiny muted" style={{ margin: "6px 0 10px" }}>
-                Someone else on this device? Enter their name and PIN — you leave this seat and take theirs.
-              </p>
-              <div className="stack" style={{ gap: 8 }}>
-                <input
-                  className="input"
-                  placeholder="Their name"
-                  aria-label="Name to switch to"
-                  value={switchName}
-                  onChange={(event) => setSwitchName(event.target.value)}
-                />
-                <input
-                  className="input"
-                  inputMode="numeric"
-                  pattern="[0-9]{4}"
-                  maxLength={4}
-                  placeholder="Their 4-digit PIN"
-                  aria-label="PIN to switch to"
-                  value={switchPin}
-                  onChange={(event) => setSwitchPin(event.target.value.replace(/[^0-9]/g, "").slice(0, 4))}
-                />
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  disabled={switching || !switchName.trim() || switchPin.length !== 4}
-                  onClick={async () => {
-                    setSwitching(true);
-                    try {
-                      const result = await api<{ member: { name: string } }>(`/api/trips/${code}/join`, {
-                        method: "POST",
-                        body: { name: switchName.trim(), pin: switchPin },
-                      });
-                      setShowAccount(false);
-                      setToast(`Now ${result.member.name}`);
-                      await load();
-                    } catch (caught) {
-                      setToast(caught instanceof Error ? caught.message : "Could not switch");
-                    } finally {
-                      setSwitching(false);
-                    }
-                  }}
-                >
-                  {switching ? "Switching…" : "Switch user"}
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              className="btn btn-block"
-              onClick={async () => {
-                await fetch("/api/session", { method: "DELETE" });
-                window.location.href = "/";
-              }}
-            >
-              Log out
-            </button>
-            <p className="tiny muted">
-              Logging out forgets this browser&apos;s seat. Your name stays on the trip — come back with the same
-              name and PIN.
-            </p>
-          </div>
-        </Sheet>
+        <AccountPanel
+          me={data.me}
+          onClose={() => setShowAccount(false)}
+          onLogout={async () => {
+            await fetch("/api/session", { method: "DELETE" });
+            window.location.href = "/";
+          }}
+          onSwitch={async (name, pin) => {
+            try {
+              const result = await api<{ member: { name: string } }>(`/api/trips/${code}/join`, {
+                method: "POST",
+                body: { name, pin },
+              });
+              setToast(`Now ${result.member.name}`);
+              await load();
+              return null;
+            } catch (caught) {
+              const message = caught instanceof Error ? caught.message : "Could not switch";
+              setToast(message);
+              return message;
+            }
+          }}
+        />
       ) : null}
 
-      {showActivity ? (
-        <Sheet open title="Trip activity" onClose={() => setShowActivity(false)}>
-          {(data.activity ?? []).length === 0 ? (
-            <Empty icon="route" title="Nothing yet" body="Every edit, join and expense lands here." />
-          ) : (
-            <div className="stack activity-list">
-              {(data.activity ?? []).map((row) => (
-                <div key={row.id} className="activity-row">
-                  <span className={`activity-dot kind-${row.kind}`} aria-hidden />
-                  <div className="grow">
-                    <p className="small" style={{ fontWeight: 650 }}>
-                      {row.summary}
-                    </p>
-                    <p className="tiny muted">
-                      {row.actorName} · {new Date(row.createdAt).toLocaleString([], { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Sheet>
-      ) : null}
+      {showActivity ? <ActivityPanel rows={data.activity ?? []} onClose={() => setShowActivity(false)} /> : null}
 
       <Toast message={toast} onDone={() => setToast(null)} />
     </div>

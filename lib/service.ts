@@ -633,7 +633,7 @@ export async function deleteStop(repo: Repo, code: string, sessionKey: string, s
 }
 
 export async function reorderStops(repo: Repo, code: string, sessionKey: string, orderedIds: string[]) {
-  const { trip, member } = await requireMember(repo, code, sessionKey);
+  const { trip } = await requireMember(repo, code, sessionKey);
   requireOpen(trip);
   const stops = await repo.stops(trip.id);
   const current = stops.map((row) => row.id).sort().join(",");

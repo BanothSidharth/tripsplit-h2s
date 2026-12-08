@@ -9,7 +9,8 @@
     "test": "node --import tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "db:push": "tsx scripts/db-push.ts",
-    "verify:live": "tsx scripts/verify-live.ts"
+    "verify:live": "tsx scripts/verify-live.ts",
+    "check": "npm run typecheck && npm test"
   },
   "dependencies": {
     "next": "^15.5.0",
