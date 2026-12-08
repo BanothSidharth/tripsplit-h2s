@@ -300,11 +300,3 @@ To throw the redesign away and be exactly where you were:
 ```bash
 git checkout main        # main is still at check01's commit
 ```
-
-## Known limits
-
-- Realtime is polling, not websockets. Fine for a demo, not for 50 concurrent editors.
-- Stops are reordered with up/down buttons rather than drag and drop.
-- One base currency per trip (chosen at creation); displayed values follow it, but there is no FX
-  conversion between currencies.
-- The demo clone always names the admin Aman; rename in the People tab.
